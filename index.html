@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Cp & Cpk - Padrão Automotivo (IATF 16949 / PPAP)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            header, details, #alertBox, button[onclick="calcularCapabilidade()"], .no-print {
+                display: none !important;
+            }
+            .print-header {
+                display: block !important;
+            }
+            .bg-slate-900, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-950,
+            .bg-emerald-950\/40, .bg-amber-950\/40, .bg-red-950\/40 {
+                background-color: #ffffff !important;
+                border-color: #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .text-white, .text-slate-100, .text-slate-200, .text-cyan-300, .text-purple-300 {
+                color: #0f172a !important;
+            }
+            .text-slate-300, .text-slate-400, .text-slate-500 {
+                color: #475569 !important;
+            }
+            input, select, textarea {
+                background-color: #f8fafc !important;
+                color: #0f172a !important;
+                border-color: #cbd5e1 !important;
+            }
+            main {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Cabeçalho exclusivo para Impressão / PDF -->
+    <div class="print-header hidden border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="flex justify-between items-end">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900">Relatório de Estudo de Capabilidade PPAP (Cp, Cpk, Pp, Ppk)</h1>
+                <p class="text-xs text-slate-600">Controle Estatístico de Processo (CEP) • Padrão Automotivo AIAG / IATF 16949</p>
+            </div>
+            <span id="printDate" class="text-xs font-mono text-slate-600"></span>
+        </div>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2.5 rounded-xl shadow-lg shadow-blue-600/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Estudo de Capabilidade PPAP (Cp, Cpk, Pp, Ppk)</h1>
+                    <p class="text-xs text-slate-400">Controle Estatístico de Processo (CEP) • Padrão Automotivo AIAG / IATF 16949</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                <label class="cursor-pointer text-xs sm:text-sm bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-600/40 px-3 py-2 rounded-lg transition font-medium flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Importar Planilha (.xls/.xlsx)
+                    <input type="file" id="excelInput" accept=".xls,.xlsx,.csv" onchange="importarPlanilha(event)" class="hidden">
+                </label>
+                <button onclick="imprimirRelatorio()" class="text-xs sm:text-sm bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-600/40 px-3 py-2 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Imprimir / Salvar PDF
+                </button>
+                <button onclick="carregarExemplo()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg transition font-medium">
+                    Carregar Exemplo PPAP
+                </button>
+                <button onclick="limparDados()" class="text-xs sm:text-sm bg-slate-800/60 hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-800/60 px-3 py-2 rounded-lg transition font-medium">
+                    Limpar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Mensagem de Erro / Alerta customizado -->
+        <div id="alertBox" class="hidden mb-6 bg-red-950/80 border border-red-700 text-red-200 px-4 py-3 rounded-xl flex items-center justify-between shadow-lg">
+            <div class="flex items-center gap-3">
+                <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span id="alertMessage" class="text-sm font-medium">Mensagem de erro</span>
+            </div>
+            <button onclick="fecharAlerta()" class="text-red-300 hover:text-white p-1">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            
+            <!-- Coluna da Esquerda: Entradas e Configurações -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Card 1: Especificações de Engenharia -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        1. Especificações & Critério PPAP
+                    </h2>
+
+                    <!-- Entrada Nominal + Tolerâncias (Padrão Folha PPAP) -->
+                    <div class="grid grid-cols-3 gap-3 mb-3">
+                        <div>
+                            <label for="nominal" class="block text-xs font-medium text-slate-400 mb-1">Nominal (Alvo)</label>
+                            <input type="number" step="any" id="nominal" oninput="sincronizarPorNominal()" placeholder="Ex: 10.00" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label for="tolInf" class="block text-xs font-medium text-slate-400 mb-1">Tol. Inf. (-)</label>
+                            <input type="number" step="any" id="tolInf" oninput="sincronizarPorNominal()" placeholder="Ex: -0.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label for="tolSup" class="block text-xs font-medium text-slate-400 mb-1">Tol. Sup. (+)</label>
+                            <input type="number" step="any" id="tolSup" oninput="sincronizarPorNominal()" placeholder="Ex: +0.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="lie" class="block text-xs font-medium text-slate-400 mb-1.5">LIE (Limite Inferior Esp.)</label>
+                            <input type="number" step="any" id="lie" oninput="sincronizarPorLimites()" placeholder="Ex: 9.80" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label for="lse" class="block text-xs font-medium text-slate-400 mb-1.5">LSE (Limite Superior Esp.)</label>
+                            <input type="number" step="any" id="lse" oninput="sincronizarPorLimites()" placeholder="Ex: 10.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="criterioAutomotivo" class="block text-xs font-medium text-slate-400 mb-1.5">Classificação da Característica (AIAG / PPAP)</label>
+                        <select id="criterioAutomotivo" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                            <option value="1.67" selected>Submissão Inicial PPAP / Característica Crítica [CC/SC] (Cpk / Ppk ≥ 1.67)</option>
+                            <option value="1.33">Processo Estável / Existente em Produção (Cpk / Ppk ≥ 1.33)</option>
+                            <option value="2.00">Segurança Crítica / Six Sigma Automotivo (Cpk / Ppk ≥ 2.00)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="metodoDesvio" class="block text-xs font-medium text-slate-400 mb-1.5">Base de Desvio Padrão para Cp/Cpk (Within)</label>
+                        <select id="metodoDesvio" onchange="toggleSubgrupo()" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                            <option value="within_mr">Amostras Individuais (I-MR) - Amplitude Móvel (R̄ / d₂)</option>
+                            <option value="within_rbar">Subgrupos Racionais (X̄-R) - Amplitude Média (R̄ / d₂)</option>
+                            <option value="within_sbar">Subgrupos Racionais (X̄-S) - Desvio Médio (S̄ / c₄)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                            Padrão Planilha PPAP: Calcula simultaneamente <strong>Cp / Cpk</strong> (curto prazo, <em>Within</em>) e <strong>Pp / Ppk</strong> (longo prazo, <em>Overall</em> via desvio amostral <em>s</em>).
+                        </p>
+                    </div>
+
+                    <div id="subgrupoContainer" class="hidden mt-4 pt-4 border-t border-slate-800">
+                        <label for="tamanhoSubgrupo" class="block text-xs font-medium text-slate-400 mb-1.5">Tamanho do Subgrupo (n = 2 a 10)</label>
+                        <input type="number" id="tamanhoSubgrupo" min="2" max="10" value="5" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <!-- Card 2: Coleta de Dados -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            2. Medições da Amostra (PPAP)
+                        </h2>
+                        <span id="contadorAmostras" class="text-xs font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0 amostras</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-3">Cole os valores diretamente da planilha ou digite separados por vírgula, espaço ou quebra de linha (mínimo recomendado: 30 peças).</p>
+                    <textarea id="dadosInput" rows="6" oninput="atualizarContador()" placeholder="Ex: 25.002, 24.998, 25.005, 25.001, 24.995..." class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl p-3.5 text-sm font-mono text-white outline-none transition resize-y"></textarea>
+
+                    <button onclick="calcularCapabilidade()" class="mt-4 w-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                        Calcular Estudo de Capabilidade
+                    </button>
+                </div>
+            </div>
+
+            <!-- Coluna da Direita: Resultados, Diagnóstico e Gráfico -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Card de Diagnóstico / Veredito Automotivo -->
+                <div id="statusCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl transition-all">
+                    <div class="flex items-start gap-4">
+                        <div id="statusIconBg" class="p-3 rounded-xl bg-slate-800 text-slate-400 shrink-0">
+                            <svg id="statusIcon" class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span id="statusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">AGUARDANDO DADOS</span>
+                            </div>
+                            <h3 id="statusTitulo" class="text-lg font-bold text-white leading-snug">Insira os dados para iniciar a análise</h3>
+                            <p id="statusDescricao" class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                                Preencha os limites de especificação (LIE/LSE) e as medições do processo para avaliar a conformidade segundo as normas automotivas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid de Índices Principais (Cp/Cpk e Pp/Ppk - Padrão Planilha PPAP) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
+                        <span class="text-xs text-slate-400 font-medium block">Cp (Curto Prazo)</span>
+                        <span id="valCp" class="text-2xl sm:text-3xl font-bold text-white mt-1 block font-mono">--</span>
+                        <span class="text-[11px] text-slate-500 mt-1 block">(LSE - LIE) / 6σw</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md relative overflow-hidden">
+                        <div id="cpkHighlight" class="absolute inset-x-0 top-0 h-1 bg-slate-700"></div>
+                        <span class="text-xs text-slate-400 font-medium block">Cpk (Curto Prazo)</span>
+                        <span id="valCpk" class="text-2xl sm:text-3xl font-bold text-white mt-1 block font-mono">--</span>
+                        <span class="text-[11px] text-slate-500 mt-1 block">min(Cpi, Cps)</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
+                        <span class="text-xs text-slate-400 font-medium block">Pp (Performance)</span>
+                        <span id="valPp" class="text-2xl sm:text-3xl font-bold text-cyan-300 mt-1 block font-mono">--</span>
+                        <span class="text-[11px] text-slate-500 mt-1 block">(LSE - LIE) / 6s</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md relative overflow-hidden">
+                        <div id="ppkHighlight" class="absolute inset-x-0 top-0 h-1 bg-slate-700"></div>
+                        <span class="text-xs text-slate-400 font-medium block">Ppk (Performance)</span>
+                        <span id="valPpk" class="text-2xl sm:text-3xl font-bold text-cyan-300 mt-1 block font-mono">--</span>
+                        <span class="text-[11px] text-slate-500 mt-1 block">min(Ppi, Pps)</span>
+                    </div>
+                </div>
+
+                <!-- Sub-índices Unilaterais & Taguchi Cpm -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[11px] text-slate-400 block">Cpi (Inferior)</span>
+                        <span id="valCpi" class="text-base font-bold text-slate-200 font-mono">--</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[11px] text-slate-400 block">Cps (Superior)</span>
+                        <span id="valCps" class="text-base font-bold text-slate-200 font-mono">--</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[11px] text-slate-400 block">Ppi (Inferior)</span>
+                        <span id="valPpi" class="text-base font-bold text-slate-200 font-mono">--</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[11px] text-slate-400 block">Pps (Superior)</span>
+                        <span id="valPps" class="text-base font-bold text-slate-200 font-mono">--</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 col-span-2 sm:col-span-1">
+                        <span class="text-[11px] text-slate-400 block">Cpm (Taguchi)</span>
+                        <span id="valCpm" class="text-base font-bold text-purple-300 font-mono">--</span>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Curva Normal (Gauss) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-semibold text-white">Distribuição Normal do Processo (6σ)</h3>
+                            <p class="text-xs text-slate-400">Relação entre a dispersão natural do processo e a janela de tolerância</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs">
+                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-0.5 bg-red-500 inline-block"></span> LIE / LSE</span>
+                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Média (X̄)</span>
+                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-3 rounded-sm bg-blue-500/30 border border-blue-400 inline-block"></span> Curva 6σ</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-64 sm:h-72 bg-slate-950 rounded-xl border border-slate-800/80 p-2 relative">
+                        <canvas id="gaussCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Estatísticas Detalhadas & PPM -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h3 class="text-base font-semibold text-white mb-4">Parâmetros Estatísticos da Folha PPAP</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-6 text-sm">
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Média do Processo (X̄)</span>
+                            <span id="statMedia" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Alvo Nominal / Centro</span>
+                            <span id="statAlvo" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Mínimo / Máximo Lido</span>
+                            <span id="statMinMax" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">σ Within (Curto Prazo)</span>
+                            <span id="statSigma" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">s Overall (Longo Prazo)</span>
+                            <span id="statSigmaOverall" class="font-mono font-semibold text-cyan-300">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Amplitude Média (R̄)</span>
+                            <span id="statRbar" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Descentralização (k)</span>
+                            <span id="statK" class="font-mono font-semibold text-slate-100">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">PPM Estimado (Overall)</span>
+                            <span id="statPpm" class="font-mono font-semibold text-amber-400">--</span>
+                        </div>
+                        <div class="border-b border-slate-800 pb-2">
+                            <span class="text-xs text-slate-400 block">Cr / Pr (Razão Capab.)</span>
+                            <span id="statCrPr" class="font-mono font-semibold text-blue-400">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Base Teórica Automotiva -->
+                <details class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 group">
+                    <summary class="text-sm font-semibold text-slate-200 cursor-pointer flex items-center justify-between list-none">
+                        <span>📚 Fundamentação Teórica & Critérios da Indústria Automotiva (AIAG / IATF)</span>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+                    <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-3 leading-relaxed">
+                        <p>
+                            <strong class="text-slate-200">1. Índice Cp (Capabilidade Potencial):</strong> Mede a capacidade do processo caso ele estivesse perfeitamente centralizado no alvo nominal. Fórmula: <code class="text-blue-300 bg-slate-950 px-1.5 py-0.5 rounded">Cp = (LSE - LIE) / (6 · σ)</code>.
+                        </p>
+                        <p>
+                            <strong class="text-slate-200">2. Índice Cpk (Capabilidade Efetiva):</strong> Avalia a capabilidade real considerando o deslocamento da média (X̄) em relação ao centro da especificação. Fórmula: <code class="text-blue-300 bg-slate-950 px-1.5 py-0.5 rounded">Cpk = min(Cpi, Cps)</code>, onde <code class="text-slate-300">Cpi = (X̄ - LIE)/(3σ)</code> e <code class="text-slate-300">Cps = (LSE - X̄)/(3σ)</code>.
+                        </p>
+                        <p>
+                            <strong class="text-slate-200">3. Padrões Automotivos (PPAP / APQP):</strong>
+                            <br>• <strong>Cpk &lt; 1.00:</strong> Processo incapaz. Produz peças fora de especificação; exige contenção 100% imediata.
+                            <br>• <strong>1.00 ≤ Cpk &lt; 1.33:</strong> Processo marginalmente capaz. Não aceito para aprovação plena no setor automotivo sem plano de ação corretiva e inspeção intensificada.
+                            <br>• <strong>Cpk ≥ 1.33:</strong> Requisito mínimo padrão para processos estáveis e existentes na cadeia automotiva (Tier 1 / Tier 2).
+                            <br>• <strong>Cpk ≥ 1.67:</strong> Exigido para aprovação inicial de processos novos (PPAP) ou Características Especiais / Críticas (CC/SC).
+                        </p>
+                    </div>
+                </details>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Tabela de constantes d2 e c4 da norma AIAG SPC para tamanhos de subgrupo n = 2 até 10
+        const TABELA_D2 = {
+            2: 1.128,
+            3: 1.693,
+            4: 2.059,
+            5: 2.326,
+            6: 2.534,
+            7: 2.704,
+            8: 2.847,
+            9: 2.970,
+            10: 3.078
+        };
+
+        const TABELA_C4 = {
+            2: 0.7979,
+            3: 0.8862,
+            4: 0.9213,
+            5: 0.9400,
+            6: 0.9515,
+            7: 0.9594,
+            8: 0.9650,
+            9: 0.9693,
+            10: 0.9727
+        };
+
+        let ultimoResultado = null;
+
+        // Sincroniza LIE e LSE a partir de Nominal + Tolerâncias (padrão folha PPAP)
+        function sincronizarPorNominal() {
+            const nom = parseFloat(document.getElementById('nominal').value);
+            const tInf = parseFloat(document.getElementById('tolInf').value);
+            const tSup = parseFloat(document.getElementById('tolSup').value);
+
+            if (!isNaN(nom) && !isNaN(tInf)) {
+                const lieCalc = nom - Math.abs(tInf);
+                document.getElementById('lie').value = Number(lieCalc.toFixed(6));
+            }
+            if (!isNaN(nom) && !isNaN(tSup)) {
+                const lseCalc = nom + Math.abs(tSup);
+                document.getElementById('lse').value = Number(lseCalc.toFixed(6));
+            }
+        }
+
+        // Sincroniza Nominal e Tolerâncias quando LIE/LSE são digitados diretamente
+        function sincronizarPorLimites() {
+            const lie = parseFloat(document.getElementById('lie').value);
+            const lse = parseFloat(document.getElementById('lse').value);
+            if (!isNaN(lie) && !isNaN(lse) && lse > lie) {
+                const nom = (lie + lse) / 2;
+                const meiaTol = (lse - lie) / 2;
+                document.getElementById('nominal').value = Number(nom.toFixed(6));
+                document.getElementById('tolInf').value = Number((-meiaTol).toFixed(6));
+                document.getElementById('tolSup').value = Number(meiaTol.toFixed(6));
+            }
+        }
+
+        // Importa arquivo .xls, .xlsx ou .csv diretamente no navegador via SheetJS
+        function importarPlanilha(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: null });
+
+                    let lieEncontrado = null;
+                    let lseEncontrado = null;
+                    let nominalEncontrado = null;
+                    const medicoesExtraidas = [];
+
+                    // Varre células buscando palavras-chave de LIE/LSE/Nominal e valores numéricos de medição
+                    for (let r = 0; r < rows.length; r++) {
+                        for (let c = 0; c < rows[r].length; c++) {
+                            const cell = rows[r][c];
+                            if (typeof cell === 'string') {
+                                const txt = cell.toUpperCase().trim();
+                                const vizinhoDir = typeof rows[r][c + 1] === 'number' ? rows[r][c + 1] : null;
+                                const vizinhoBaixo = (rows[r + 1] && typeof rows[r + 1][c] === 'number') ? rows[r + 1][c] : null;
+                                const val = vizinhoDir !== null ? vizinhoDir : vizinhoBaixo;
+
+                                if (val !== null) {
+                                    if (txt.includes('LIE') || txt.includes('LSL') || txt.includes('MÍN') || txt.includes('MIN')) {
+                                        if (lieEncontrado === null) lieEncontrado = val;
+                                    } else if (txt.includes('LSE') || txt.includes('USL') || txt.includes('MÁX') || txt.includes('MAX')) {
+                                        if (lseEncontrado === null) lseEncontrado = val;
+                                    } else if (txt.includes('NOMINAL') || txt.includes('ALVO') || txt.includes('TARGET')) {
+                                        if (nominalEncontrado === null) nominalEncontrado = val;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Coleta números na faixa plausível das medições
+                    for (let r = 0; r < rows.length; r++) {
+                        for (let c = 0; c < rows[r].length; c++) {
+                            const cell = rows[r][c];
+                            if (typeof cell === 'number' && isFinite(cell)) {
+                                if (lieEncontrado !== null && lseEncontrado !== null) {
+                                    const margem = (lseEncontrado - lieEncontrado) * 2;
+                                    if (cell >= (lieEncontrado - margem) && cell <= (lseEncontrado + margem) &&
+                                        cell !== lieEncontrado && cell !== lseEncontrado && cell !== nominalEncontrado) {
+                                        medicoesExtraidas.push(cell);
+                                    }
+                                } else if (!Number.isInteger(cell)) {
+                                    medicoesExtraidas.push(cell);
+                                }
+                            }
+                        }
+                    }
+
+                    if (lieEncontrado !== null) document.getElementById('lie').value = lieEncontrado;
+                    if (lseEncontrado !== null) document.getElementById('lse').value = lseEncontrado;
+                    if (lieEncontrado !== null && lseEncontrado !== null) sincronizarPorLimites();
+
+                    if (medicoesExtraidas.length > 0) {
+                        document.getElementById('dadosInput').value = medicoesExtraidas.join(', ');
+                        atualizarContador();
+                    }
+
+                    if (lieEncontrado !== null && lseEncontrado !== null && medicoesExtraidas.length >= 5) {
+                        calcularCapabilidade();
+                    } else {
+                        mostrarAlerta(`Planilha "${file.name}" carregada (${medicoesExtraidas.length} valores lidos). Confira LIE, LSE e os dados antes de calcular.`);
+                    }
+                } catch (err) {
+                    mostrarAlerta('Não foi possível ler o arquivo selecionado. Tente copiar e colar as colunas de medição diretamente no campo de amostras.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Exibe ou oculta o campo de tamanho de subgrupo
+        function toggleSubgrupo() {
+            const metodo = document.getElementById('metodoDesvio').value;
+            const container = document.getElementById('subgrupoContainer');
+            if (metodo === 'within_rbar' || metodo === 'within_sbar') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // Extrai números válidos da área de texto
+        function extrairAmostras() {
+            const texto = document.getElementById('dadosInput').value;
+            const tokens = texto.trim().split(/[\s,;]+/).filter(t => t.length > 0);
+            const numeros = [];
+            for (const token of tokens) {
+                const val = parseFloat(token);
+                if (!isNaN(val) && isFinite(val)) {
+                    numeros.push(val);
+                }
+            }
+            return numeros;
+        }
+
+        function atualizarContador() {
+            const amostras = extrairAmostras();
+            document.getElementById('contadorAmostras').textContent = `${amostras.length} amostras`;
+        }
+
+        function mostrarAlerta(msg) {
+            const box = document.getElementById('alertBox');
+            document.getElementById('alertMessage').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function fecharAlerta() {
+            document.getElementById('alertBox').classList.add('hidden');
+        }
+
+        function normalCDF(z) {
+            if (z < -8) return 0;
+            if (z > 8) return 1;
+            const sign = z < 0 ? -1 : 1;
+            const x = Math.abs(z) / Math.sqrt(2);
+            const t = 1 / (1 + 0.3275911 * x);
+            const a1 = 0.254829592;
+            const a2 = -0.284496736;
+            const a3 = 1.421413741;
+            const a4 = -1.453152027;
+            const a5 = 1.061405429;
+            const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return 0.5 * (1 + sign * erf);
+        }
+
+        function calcularCapabilidade() {
+            fecharAlerta();
+
+            const lie = parseFloat(document.getElementById('lie').value);
+            const lse = parseFloat(document.getElementById('lse').value);
+            const criterioMinimo = parseFloat(document.getElementById('criterioAutomotivo').value);
+            const metodo = document.getElementById('metodoDesvio').value;
+            const amostras = extrairAmostras();
+
+            if (isNaN(lie) || isNaN(lse)) {
+                mostrarAlerta('Por favor, informe valores numéricos válidos para o LIE e o LSE.');
+                return;
+            }
+            if (lse <= lie) {
+                mostrarAlerta('O Limite Superior (LSE) deve ser estritamente maior que o Limite Inferior (LIE).');
+                return;
+            }
+            if (amostras.length < 5) {
+                mostrarAlerta('Insira pelo menos 5 medições para realizar o cálculo estatístico (recomendado ≥ 30).');
+                return;
+            }
+
+            const n = amostras.length;
+            const soma = amostras.reduce((acc, v) => acc + v, 0);
+            const media = soma / n;
+            const minAmostra = Math.min(...amostras);
+            const maxAmostra = Math.max(...amostras);
+
+            const somaQuadrados = amostras.reduce((acc, v) => acc + Math.pow(v - media, 2), 0);
+            const sigmaOverall = Math.sqrt(somaQuadrados / (n - 1));
+
+            let sigmaWithin = 0;
+            let rBarra = 0;
+
+            if (metodo === 'within_mr') {
+                let somaMR = 0;
+                for (let i = 1; i < n; i++) {
+                    somaMR += Math.abs(amostras[i] - amostras[i - 1]);
+                }
+                rBarra = somaMR / (n - 1);
+                sigmaWithin = rBarra / TABELA_D2[2];
+            } else if (metodo === 'within_rbar') {
+                const k = parseInt(document.getElementById('tamanhoSubgrupo').value, 10);
+                if (isNaN(k) || k < 2 || k > 10) {
+                    mostrarAlerta('O tamanho do subgrupo deve estar entre 2 e 10.');
+                    return;
+                }
+                const numSubgrupos = Math.floor(n / k);
+                if (numSubgrupos < 2) {
+                    mostrarAlerta(`Para subgrupos de tamanho ${k}, são necessários pelo menos ${k * 2} dados.`);
+                    return;
+                }
+                let somaAmplitudes = 0;
+                for (let g = 0; g < numSubgrupos; g++) {
+                    const fatia = amostras.slice(g * k, (g + 1) * k);
+                    somaAmplitudes += (Math.max(...fatia) - Math.min(...fatia));
+                }
+                rBarra = somaAmplitudes / numSubgrupos;
+                sigmaWithin = rBarra / TABELA_D2[k];
+            } else if (metodo === 'within_sbar') {
+                const k = parseInt(document.getElementById('tamanhoSubgrupo').value, 10);
+                if (isNaN(k) || k < 2 || k > 10) {
+                    mostrarAlerta('O tamanho do subgrupo deve estar entre 2 e 10.');
+                    return;
+                }
+                const numSubgrupos = Math.floor(n / k);
+                if (numSubgrupos < 2) {
+                    mostrarAlerta(`Para subgrupos de tamanho ${k}, são necessários pelo menos ${k * 2} dados.`);
+                    return;
+                }
+                let somaDesvios = 0;
+                let somaAmplitudes = 0;
+                for (let g = 0; g < numSubgrupos; g++) {
+                    const fatia = amostras.slice(g * k, (g + 1) * k);
+                    const medSub = fatia.reduce((a, b) => a + b, 0) / k;
+                    const sqSub = fatia.reduce((a, b) => a + Math.pow(b - medSub, 2), 0);
+                    somaDesvios += Math.sqrt(sqSub / (k - 1));
+                    somaAmplitudes += (Math.max(...fatia) - Math.min(...fatia));
+                }
+                const sBarra = somaDesvios / numSubgrupos;
+                rBarra = somaAmplitudes / numSubgrupos;
+                sigmaWithin = sBarra / TABELA_C4[k];
+            }
+
+            if (sigmaWithin === 0 || sigmaOverall === 0 || isNaN(sigmaWithin)) {
+                mostrarAlerta('O desvio padrão calculado é zero. Não é possível calcular Cp/Cpk.');
+                return;
+            }
+
+            const cp = (lse - lie) / (6 * sigmaWithin);
+            const cpi = (media - lie) / (3 * sigmaWithin);
+            const cps = (lse - media) / (3 * sigmaWithin);
+            const cpk = Math.min(cpi, cps);
+
+            const pp = (lse - lie) / (6 * sigmaOverall);
+            const ppi = (media - lie) / (3 * sigmaOverall);
+            const pps = (lse - media) / (3 * sigmaOverall);
+            const ppk = Math.min(ppi, pps);
+
+            const nominalInput = parseFloat(document.getElementById('nominal').value);
+            const alvo = !isNaN(nominalInput) ? nominalInput : (lse + lie) / 2;
+            const sigmaTaguchi = Math.sqrt(Math.pow(sigmaOverall, 2) + Math.pow(media - alvo, 2));
+            const cpm = (lse - lie) / (6 * sigmaTaguchi);
+
+            const meiaTolerancia = (lse - lie) / 2;
+            const kDescentralizacao = Math.abs(alvo - media) / meiaTolerancia;
+            const cr = (1 / cp) * 100;
+            const pr = (1 / pp) * 100;
+
+            const zInferior = (lie - media) / sigmaOverall;
+            const zSuperior = (lse - media) / sigmaOverall;
+            const probAbaixoLIE = normalCDF(zInferior);
+            const probAcimaLSE = 1 - normalCDF(zSuperior);
+            const ppmTotal = (probAbaixoLIE + probAcimaLSE) * 1_000_000;
+
+            document.getElementById('valCp').textContent = cp.toFixed(2);
+            document.getElementById('valCpk').textContent = cpk.toFixed(2);
+            document.getElementById('valPp').textContent = pp.toFixed(2);
+            document.getElementById('valPpk').textContent = ppk.toFixed(2);
+
+            document.getElementById('valCpi').textContent = cpi.toFixed(2);
+            document.getElementById('valCps').textContent = cps.toFixed(2);
+            document.getElementById('valPpi').textContent = ppi.toFixed(2);
+            document.getElementById('valPps').textContent = pps.toFixed(2);
+            document.getElementById('valCpm').textContent = cpm.toFixed(2);
+
+            document.getElementById('statMedia').textContent = media.toFixed(4);
+            document.getElementById('statAlvo').textContent = alvo.toFixed(4);
+            document.getElementById('statMinMax').textContent = `${minAmostra.toFixed(3)} / ${maxAmostra.toFixed(3)}`;
+            document.getElementById('statSigma').textContent = sigmaWithin.toFixed(5);
+            document.getElementById('statSigmaOverall').textContent = sigmaOverall.toFixed(5);
+            document.getElementById('statRbar').textContent = rBarra.toFixed(5);
+            document.getElementById('statK').textContent = `${(kDescentralizacao * 100).toFixed(1)}%`;
+            document.getElementById('statPpm').textContent = ppmTotal < 0.01 ? '< 0.01 PPM' : `${ppmTotal.toFixed(1)} PPM`;
+            document.getElementById('statCrPr').textContent = `${cr.toFixed(1)}% / ${pr.toFixed(1)}%`;
+
+            avaliarConformidade(cp, cpk, pp, ppk, criterioMinimo, n, media, alvo);
+
+            ultimoResultado = { lie, lse, media, sigma: sigmaOverall, sigmaWithin, alvo };
+            desenharCurvaGauss();
+        }
+
+        function avaliarConformidade(cp, cpk, pp, ppk, criterioMinimo, n, media, alvo) {
+            const card = document.getElementById('statusCard');
+            const badge = document.getElementById('statusBadge');
+            const titulo = document.getElementById('statusTitulo');
+            const desc = document.getElementById('statusDescricao');
+            const iconBg = document.getElementById('statusIconBg');
+            const icon = document.getElementById('statusIcon');
+            const cpkBar = document.getElementById('cpkHighlight');
+            const ppkBar = document.getElementById('ppkHighlight');
+
+            const indiceCritico = Math.min(cpk, ppk);
+            const nomeIndiceCritico = cpk <= ppk ? 'Cpk' : 'Ppk';
+
+            let avisoAmostra = n < 30 ? ` (Atenção: n=${n} é inferior ao mínimo de 30 peças recomendado pelo PPAP).` : '';
+            let direcaoDesvio = media > alvo ? 'deslocada para o LSE (superior)' : 'deslocada para o LIE (inferior)';
+
+            if (indiceCritico >= criterioMinimo) {
+                card.className = 'bg-emerald-950/40 border border-emerald-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                badge.textContent = 'CONFORME • APROVADO PPAP';
+                iconBg.className = 'p-3 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+                cpkBar.className = 'absolute inset-x-0 top-0 h-1 bg-emerald-500';
+                ppkBar.className = 'absolute inset-x-0 top-0 h-1 bg-emerald-500';
+
+                titulo.textContent = `Estudo Conforme (Cpk = ${cpk.toFixed(2)} | Ppk = ${ppk.toFixed(2)} ≥ ${criterioMinimo.toFixed(2)})`;
+                desc.textContent = `O processo atende integralmente aos requisitos automotivos tanto em curto prazo (Cpk) quanto em performance global (Ppk). Apto para aprovação no PPAP.${avisoAmostra}`;
+            } else if (indiceCritico >= 1.00 && indiceCritico < criterioMinimo) {
+                card.className = 'bg-amber-950/40 border border-amber-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                badge.textContent = 'NÃO CONFORME • REQUER PLANO DE AÇÃO';
+                iconBg.className = 'p-3 rounded-xl bg-amber-500/20 text-amber-400 shrink-0';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>';
+                cpkBar.className = `absolute inset-x-0 top-0 h-1 ${cpk >= criterioMinimo ? 'bg-emerald-500' : 'bg-amber-500'}`;
+                ppkBar.className = `absolute inset-x-0 top-0 h-1 ${ppk >= criterioMinimo ? 'bg-emerald-500' : 'bg-amber-500'}`;
+
+                if (cp >= criterioMinimo && pp >= criterioMinimo) {
+                    titulo.textContent = `Não Conforme por Descentralização (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < ${criterioMinimo.toFixed(2)})`;
+                    desc.textContent = `A dispersão é aceitável (Cp = ${cp.toFixed(2)}, Pp = ${pp.toFixed(2)}), porém a média está ${direcaoDesvio}. Centralize o processo no alvo nominal para aprovar o estudo.${avisoAmostra}`;
+                } else {
+                    titulo.textContent = `Abaixo do Critério Automotivo (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < ${criterioMinimo.toFixed(2)})`;
+                    desc.textContent = `O índice ${nomeIndiceCritico} está abaixo do mínimo exigido (${criterioMinimo.toFixed(2)}). Segundo o manual PPAP, o processo não pode ser aprovado sem plano de ação corretiva.${avisoAmostra}`;
+                }
+            } else {
+                card.className = 'bg-red-950/40 border border-red-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30';
+                badge.textContent = 'NÃO CONFORME • PROCESSO INCAPAZ';
+                iconBg.className = 'p-3 rounded-xl bg-red-500/20 text-red-400 shrink-0';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+                cpkBar.className = 'absolute inset-x-0 top-0 h-1 bg-red-500';
+                ppkBar.className = 'absolute inset-x-0 top-0 h-1 bg-red-500';
+
+                titulo.textContent = `Processo Incapaz (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < 1.00)`;
+                desc.textContent = `Risco severo de refugo fora de especificação. Exige contenção 100% imediata do lote e revisão das causas de variação.${avisoAmostra}`;
+            }
+        }
+
+        function desenharCurvaGauss() {
+            const canvas = document.getElementById('gaussCanvas');
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            if (!ultimoResultado) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('O gráfico da curva normal aparecerá aqui após o cálculo.', w / 2, h / 2);
+                return;
+            }
+
+            const { lie, lse, media, sigma } = ultimoResultado;
+
+            const minX = Math.min(lie, media - 4 * sigma) - (lse - lie) * 0.12;
+            const maxX = Math.max(lse, media + 4 * sigma) + (lse - lie) * 0.12;
+
+            const padLeft = 24;
+            const padRight = 24;
+            const padTop = 28;
+            const padBottom = 34;
+            const plotW = w - padLeft - padRight;
+            const plotH = h - padTop - padBottom;
+
+            const mapX = (val) => padLeft + ((val - minX) / (maxX - minX)) * plotW;
+            const pdf = (x) => {
+                const z = (x - media) / sigma;
+                return Math.exp(-0.5 * z * z);
+            };
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, h - padBottom);
+            ctx.lineTo(w - padRight, h - padBottom);
+            ctx.stroke();
+
+            const steps = 200;
+            const stepSize = (maxX - minX) / steps;
+
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(mapX(minX), h - padBottom);
+            for (let i = 0; i <= steps; i++) {
+                const xVal = minX + i * stepSize;
+                if (xVal <= lie) {
+                    const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
+                    ctx.lineTo(mapX(xVal), yVal);
+                }
+            }
+            ctx.lineTo(mapX(Math.min(lie, maxX)), h - padBottom);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(mapX(Math.max(lse, minX)), h - padBottom);
+            for (let i = 0; i <= steps; i++) {
+                const xVal = minX + i * stepSize;
+                if (xVal >= lse) {
+                    const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
+                    ctx.lineTo(mapX(xVal), yVal);
+                }
+            }
+            ctx.lineTo(mapX(maxX), h - padBottom);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.18)';
+            ctx.beginPath();
+            ctx.moveTo(mapX(minX), h - padBottom);
+            for (let i = 0; i <= steps; i++) {
+                const xVal = minX + i * stepSize;
+                const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
+                ctx.lineTo(mapX(xVal), yVal);
+            }
+            ctx.lineTo(mapX(maxX), h - padBottom);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+                const xVal = minX + i * stepSize;
+                const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
+                if (i === 0) ctx.moveTo(mapX(xVal), yVal);
+                else ctx.lineTo(mapX(xVal), yVal);
+            }
+            ctx.stroke();
+
+            const xMedia = mapX(media);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(xMedia, padTop);
+            ctx.lineTo(xMedia, h - padBottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`X̄=${media.toFixed(2)}`, xMedia, padTop - 8);
+
+            const desenharLimite = (valor, rotulo) => {
+                const xPos = mapX(valor);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(xPos, padTop);
+                ctx.lineTo(xPos, h - padBottom);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f87171';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(rotulo, xPos, padTop - 8);
+                ctx.fillText(valor.toFixed(2), xPos, h - padBottom + 16);
+            };
+
+            desenharLimite(lie, 'LIE');
+            desenharLimite(lse, 'LSE');
+        }
+
+        function carregarExemplo() {
+            document.getElementById('nominal').value = '25.00';
+            document.getElementById('tolInf').value = '-0.05';
+            document.getElementById('tolSup').value = '0.05';
+            sincronizarPorNominal();
+
+            document.getElementById('criterioAutomotivo').value = '1.67';
+            document.getElementById('metodoDesvio').value = 'within_mr';
+            toggleSubgrupo();
+
+            const dadosExemplo = [
+                25.002, 24.998, 25.005, 25.001, 24.995,
+                25.003, 25.008, 24.997, 25.000, 25.004,
+                24.996, 25.001, 25.006, 24.999, 25.002,
+                24.994, 25.003, 25.007, 25.001, 24.998,
+                25.004, 25.000, 24.997, 25.005, 25.002,
+                24.999, 25.003, 24.996, 25.001, 25.004
+            ];
+
+            document.getElementById('dadosInput').value = dadosExemplo.join(', ');
+            atualizarContador();
+            calcularCapabilidade();
+        }
+
+        function limparDados() {
+            fecharAlerta();
+            document.getElementById('nominal').value = '';
+            document.getElementById('tolInf').value = '';
+            document.getElementById('tolSup').value = '';
+            document.getElementById('lie').value = '';
+            document.getElementById('lse').value = '';
+            document.getElementById('dadosInput').value = '';
+            document.getElementById('excelInput').value = '';
+            atualizarContador();
+
+            document.getElementById('valCp').textContent = '--';
+            document.getElementById('valCpk').textContent = '--';
+            document.getElementById('valPp').textContent = '--';
+            document.getElementById('valPpk').textContent = '--';
+            document.getElementById('valCpi').textContent = '--';
+            document.getElementById('valCps').textContent = '--';
+            document.getElementById('valPpi').textContent = '--';
+            document.getElementById('valPps').textContent = '--';
+            document.getElementById('valCpm').textContent = '--';
+
+            document.getElementById('statMedia').textContent = '--';
+            document.getElementById('statElAlvo').textContent = '--';
+            document.getElementById('statMinMax').textContent = '--';
+            document.getElementById('statSigma').textContent = '--';
+            document.getElementById('statSigmaOverall').textContent = '--';
+            document.getElementById('statRbar').textContent = '--';
+            document.getElementById('statK').textContent = '--';
+            document.getElementById('statPpm').textContent = '--';
+            document.getElementById('statCrPr').textContent = '--';
+
+            const card = document.getElementById('statusCard');
+            card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
+            const badge = document.getElementById('statusBadge');
+            badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
+            badge.textContent = 'AGUARDANDO DADOS';
+            document.getElementById('statusTitulo').textContent = 'Insira os dados para iniciar a análise';
+            document.getElementById('statusDescricao').textContent = 'Preencha os limites de especificação (LIE/LSE) e as medições do processo para avaliar a conformidade segundo as normas automotivas.';
+            document.getElementById('cpkHighlight').className = 'absolute inset-x-0 top-0 h-1 bg-slate-700';
+            document.getElementById('ppkHighlight').className = 'absolute inset-x-0 top-0 h-1 bg-slate-700';
+
+            ultimoResultado = null;
+            desenharCurvaGauss();
+        }
+
+        function imprimirRelatorio() {
+            const printDateEl = document.getElementById('printDate');
+            if (printDateEl) {
+                printDateEl.textContent = 'Emitido em: ' + new Date().toLocaleString('pt-BR');
+            }
+            desenharCurvaGauss();
+            setTimeout(() => {
+                window.print();
+            }, 100);
+        }
+
+        window.addEventListener('resize', () => {
+            desenharCurvaGauss();
+        });
+
+        window.onload = function() {
+            desenharCurvaGauss();
+        };
+    </script>
+</body>
+</html>
