@@ -3,981 +3,1267 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora Cp & Cpk - Padrão Automotivo (IATF 16949 / PPAP)</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Análise Estatística de Sistemas de Medição (AIAG 4ª Edição)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MSA Pro">
+    <link rel="manifest" href="./manifest.json">
+    <title>MSA Pro - Análise do Sistema de Medição (AIAG 4ª Ed.)</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js para gráficos de controle e regressão -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 600; }
+        /* Estilização suave para barras de rolagem em tabelas */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         @media print {
-            body {
-                background-color: #ffffff !important;
-                color: #0f172a !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            header, details, #alertBox, button[onclick="calcularCapabilidade()"], .no-print {
-                display: none !important;
-            }
-            .print-header {
-                display: block !important;
-            }
-            .bg-slate-900, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-950,
-            .bg-emerald-950\/40, .bg-amber-950\/40, .bg-red-950\/40 {
-                background-color: #ffffff !important;
-                border-color: #cbd5e1 !important;
-                box-shadow: none !important;
-            }
-            .text-white, .text-slate-100, .text-slate-200, .text-cyan-300, .text-purple-300 {
-                color: #0f172a !important;
-            }
-            .text-slate-300, .text-slate-400, .text-slate-500 {
-                color: #475569 !important;
-            }
-            input, select, textarea {
-                background-color: #f8fafc !important;
-                color: #0f172a !important;
-                border-color: #cbd5e1 !important;
-            }
-            main {
-                padding: 0 !important;
-                max-width: 100% !important;
-            }
+            header button, nav { display: none !important; }
+            section { display: block !important; page-break-after: always; }
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Cabeçalho exclusivo para Impressão / PDF -->
-    <div class="print-header hidden border-b-2 border-slate-800 pb-3 mb-4">
-        <div class="flex justify-between items-end">
-            <div>
-                <h1 class="text-xl font-bold text-slate-900">Relatório de Estudo de Capabilidade PPAP (Cp, Cpk, Pp, Ppk)</h1>
-                <p class="text-xs text-slate-600">Controle Estatístico de Processo (CEP) • Padrão Automotivo AIAG / IATF 16949</p>
-            </div>
-            <span id="printDate" class="text-xs font-mono text-slate-600"></span>
-        </div>
-    </div>
-
-    <!-- Cabeçalho -->
-    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <!-- Cabeçalho Principal -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div class="flex items-center gap-3">
-                <div class="bg-blue-600 p-2.5 rounded-xl shadow-lg shadow-blue-600/20">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                    </svg>
+                <div class="bg-blue-600 p-2 rounded-lg">
+                    <i data-lucide="ruler" class="w-6 h-6 text-white"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Estudo de Capabilidade PPAP (Cp, Cpk, Pp, Ppk)</h1>
-                    <p class="text-xs text-slate-400">Controle Estatístico de Processo (CEP) • Padrão Automotivo AIAG / IATF 16949</p>
+                    <h1 class="text-xl font-bold tracking-tight">MSA Pro <span class="text-blue-400 font-normal text-sm ml-1">AIAG 4ª Edição</span></h1>
+                    <p class="text-xs text-slate-400">Análise Estatística de Sistemas de Medição • Dados salvos localmente</p>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                <label class="cursor-pointer text-xs sm:text-sm bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-600/40 px-3 py-2 rounded-lg transition font-medium flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                    Importar Planilha (.xls/.xlsx)
-                    <input type="file" id="excelInput" accept=".xls,.xlsx,.csv" onchange="importarPlanilha(event)" class="hidden">
-                </label>
-                <button onclick="imprimirRelatorio()" class="text-xs sm:text-sm bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-600/40 px-3 py-2 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                    Imprimir / Salvar PDF
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="btn-install-pwa" onclick="installPWA()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Instalar App
                 </button>
-                <button onclick="carregarExemplo()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg transition font-medium">
-                    Carregar Exemplo PPAP
+                <button onclick="resetToSampleData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-4 h-4 text-blue-400"></i>
+                    Restaurar Dados de Exemplo
                 </button>
-                <button onclick="limparDados()" class="text-xs sm:text-sm bg-slate-800/60 hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-800/60 px-3 py-2 rounded-lg transition font-medium">
-                    Limpar
+                <button onclick="exportReport()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    Imprimir / PDF
                 </button>
             </div>
         </div>
+
+        <!-- Navegação por Abas -->
+        <nav class="bg-white border-b border-slate-200 text-slate-600 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-6 whitespace-nowrap">
+                <button onclick="switchTab('grr')" id="tab-grr" class="py-3.5 px-1 text-sm tab-active flex items-center gap-2 transition">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    Gage R&amp;R (Repetibilidade &amp; Reprodutibilidade)
+                </button>
+                <button onclick="switchTab('bias')" id="tab-bias" class="py-3.5 px-1 text-sm hover:text-slate-900 flex items-center gap-2 transition">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                    Tendência (Bias)
+                </button>
+                <button onclick="switchTab('linearity')" id="tab-linearity" class="py-3.5 px-1 text-sm hover:text-slate-900 flex items-center gap-2 transition">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    Linearidade
+                </button>
+                <button onclick="switchTab('stability')" id="tab-stability" class="py-3.5 px-1 text-sm hover:text-slate-900 flex items-center gap-2 transition">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    Estabilidade
+                </button>
+            </div>
+        </nav>
     </header>
 
+    <!-- Notificação Toast Customizada -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2.5 text-sm">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-msg">Configurações salvas!</span>
+    </div>
+
     <!-- Conteúdo Principal -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        
-        <!-- Mensagem de Erro / Alerta customizado -->
-        <div id="alertBox" class="hidden mb-6 bg-red-950/80 border border-red-700 text-red-200 px-4 py-3 rounded-xl flex items-center justify-between shadow-lg">
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span id="alertMessage" class="text-sm font-medium">Mensagem de erro</span>
-            </div>
-            <button onclick="fecharAlerta()" class="text-red-300 hover:text-white p-1">✕</button>
-        </div>
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-            
-            <!-- Coluna da Esquerda: Entradas e Configurações -->
-            <div class="lg:col-span-5 space-y-6">
-                
-                <!-- Card 1: Especificações de Engenharia -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                        1. Especificações & Critério PPAP
-                    </h2>
-
-                    <!-- Entrada Nominal + Tolerâncias (Padrão Folha PPAP) -->
-                    <div class="grid grid-cols-3 gap-3 mb-3">
-                        <div>
-                            <label for="nominal" class="block text-xs font-medium text-slate-400 mb-1">Nominal (Alvo)</label>
-                            <input type="number" step="any" id="nominal" oninput="sincronizarPorNominal()" placeholder="Ex: 10.00" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
-                        </div>
-                        <div>
-                            <label for="tolInf" class="block text-xs font-medium text-slate-400 mb-1">Tol. Inf. (-)</label>
-                            <input type="number" step="any" id="tolInf" oninput="sincronizarPorNominal()" placeholder="Ex: -0.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
-                        </div>
-                        <div>
-                            <label for="tolSup" class="block text-xs font-medium text-slate-400 mb-1">Tol. Sup. (+)</label>
-                            <input type="number" step="any" id="tolSup" oninput="sincronizarPorNominal()" placeholder="Ex: +0.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label for="lie" class="block text-xs font-medium text-slate-400 mb-1.5">LIE (Limite Inferior Esp.)</label>
-                            <input type="number" step="any" id="lie" oninput="sincronizarPorLimites()" placeholder="Ex: 9.80" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
-                        </div>
-                        <div>
-                            <label for="lse" class="block text-xs font-medium text-slate-400 mb-1.5">LSE (Limite Superior Esp.)</label>
-                            <input type="number" step="any" id="lse" oninput="sincronizarPorLimites()" placeholder="Ex: 10.20" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="criterioAutomotivo" class="block text-xs font-medium text-slate-400 mb-1.5">Classificação da Característica (AIAG / PPAP)</label>
-                        <select id="criterioAutomotivo" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
-                            <option value="1.67" selected>Submissão Inicial PPAP / Característica Crítica [CC/SC] (Cpk / Ppk ≥ 1.67)</option>
-                            <option value="1.33">Processo Estável / Existente em Produção (Cpk / Ppk ≥ 1.33)</option>
-                            <option value="2.00">Segurança Crítica / Six Sigma Automotivo (Cpk / Ppk ≥ 2.00)</option>
-                        </select>
-                    </div>
-
+        <!-- =====================================================================
+             ABA 1: GAGE R&R (MÉDIA E AMPLITUDE)
+             ===================================================================== -->
+        <section id="sec-grr" class="space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
                     <div>
-                        <label for="metodoDesvio" class="block text-xs font-medium text-slate-400 mb-1.5">Base de Desvio Padrão para Cp/Cpk (Within)</label>
-                        <select id="metodoDesvio" onchange="toggleSubgrupo()" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
-                            <option value="within_mr">Amostras Individuais (I-MR) - Amplitude Móvel (R̄ / d₂)</option>
-                            <option value="within_rbar">Subgrupos Racionais (X̄-R) - Amplitude Média (R̄ / d₂)</option>
-                            <option value="within_sbar">Subgrupos Racionais (X̄-S) - Desvio Médio (S̄ / c₄)</option>
-                        </select>
-                        <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
-                            Padrão Planilha PPAP: Calcula simultaneamente <strong>Cp / Cpk</strong> (curto prazo, <em>Within</em>) e <strong>Pp / Ppk</strong> (longo prazo, <em>Overall</em> via desvio amostral <em>s</em>).
-                        </p>
+                        <h2 class="text-lg font-bold text-slate-800">Estudo de R&amp;R — Método da Média e Amplitude (X&#772; &amp; R)</h2>
+                        <p class="text-xs text-slate-500">Avalia a variação do equipamento (EV) e dos avaliadores (AV) conforme manual AIAG 4ª Edição.</p>
                     </div>
-
-                    <div id="subgrupoContainer" class="hidden mt-4 pt-4 border-t border-slate-800">
-                        <label for="tamanhoSubgrupo" class="block text-xs font-medium text-slate-400 mb-1.5">Tamanho do Subgrupo (n = 2 a 10)</label>
-                        <input type="number" id="tamanhoSubgrupo" min="2" max="10" value="5" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none">
-                    </div>
-                </div>
-
-                <!-- Card 2: Coleta de Dados -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            2. Medições da Amostra (PPAP)
-                        </h2>
-                        <span id="contadorAmostras" class="text-xs font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0 amostras</span>
-                    </div>
-                    <p class="text-xs text-slate-400 mb-3">Cole os valores diretamente da planilha ou digite separados por vírgula, espaço ou quebra de linha (mínimo recomendado: 30 peças).</p>
-                    <textarea id="dadosInput" rows="6" oninput="atualizarContador()" placeholder="Ex: 25.002, 24.998, 25.005, 25.001, 24.995..." class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl p-3.5 text-sm font-mono text-white outline-none transition resize-y"></textarea>
-
-                    <button onclick="calcularCapabilidade()" class="mt-4 w-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                        </svg>
-                        Calcular Estudo de Capabilidade
+                    <button onclick="calculateGRR(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        Calcular R&amp;R
                     </button>
                 </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nº de Peças (n)</label>
+                        <select id="grr-parts" onchange="rebuildGRRTable(false, true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="5">5 Peças</option>
+                            <option value="10" selected>10 Peças (Padrão)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nº de Avaliadores (k)</label>
+                        <select id="grr-appraisers" onchange="rebuildGRRTable(false, true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="2">2 Avaliadores</option>
+                            <option value="3" selected>3 Avaliadores (Padrão)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nº de Réplicas (r)</label>
+                        <select id="grr-trials" onchange="rebuildGRRTable(false, true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="2">2 Réplicas</option>
+                            <option value="3" selected>3 Réplicas (Padrão)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tolerância do Processo (LSE - LIE)</label>
+                        <input type="number" step="any" id="grr-tolerance" value="0.50" onchange="calculateGRR(true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ex: 0.50">
+                    </div>
+                </div>
             </div>
 
-            <!-- Coluna da Direita: Resultados, Diagnóstico e Gráfico -->
-            <div class="lg:col-span-7 space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Planilha de Medições</h3>
+                    <span class="text-xs text-slate-400">Edite os valores diretamente nas células</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="grr-table" class="w-full text-xs text-center border-collapse"></table>
+                </div>
+            </div>
 
-                <!-- Card de Diagnóstico / Veredito Automotivo -->
-                <div id="statusCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl transition-all">
-                    <div class="flex items-start gap-4">
-                        <div id="statusIconBg" class="p-3 rounded-xl bg-slate-800 text-slate-400 shrink-0">
-                            <svg id="statusIcon" class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2 mb-1">
-                                <span id="statusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">AGUARDANDO DADOS</span>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">Componentes de Variação (6,0 &sigma;)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                    <th class="py-2.5 px-3 rounded-tl-lg">Fonte de Variação</th>
+                                    <th class="py-2.5 px-3 text-right">Desvio Padrão (&sigma;)</th>
+                                    <th class="py-2.5 px-3 text-right">Variação Estudo (6&sigma;)</th>
+                                    <th class="py-2.5 px-3 text-right">% Variação Total (%TV)</th>
+                                    <th class="py-2.5 px-3 text-right rounded-tr-lg">% Tolerância (%Tol)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="grr-results-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">Critérios de Aceitação AIAG</h3>
+                        <div class="space-y-4">
+                            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-medium text-slate-500">%GRR (Variação Total)</span>
+                                    <span id="badge-grr-status" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">APROVADO</span>
+                                </div>
+                                <div class="text-2xl font-bold text-slate-800" id="val-pct-grr">0.00%</div>
+                                <p class="text-[11px] text-slate-500 mt-1">Meta: &lt; 10% (Ideal) | 10% a 30% (Aceitável c/ ressalvas)</p>
                             </div>
-                            <h3 id="statusTitulo" class="text-lg font-bold text-white leading-snug">Insira os dados para iniciar a análise</h3>
-                            <p id="statusDescricao" class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-                                Preencha os limites de especificação (LIE/LSE) e as medições do processo para avaliar a conformidade segundo as normas automotivas.
-                            </p>
+
+                            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-medium text-slate-500">Categorias Distintas (ndc)</span>
+                                    <span id="badge-ndc-status" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">ADEQUADO</span>
+                                </div>
+                                <div class="text-2xl font-bold text-slate-800" id="val-ndc">0</div>
+                                <p class="text-[11px] text-slate-500 mt-1">Meta AIAG: ndc &ge; 5 categorias distintas</p>
+                            </div>
                         </div>
                     </div>
+
+                    <div id="grr-conclusion-box" class="mt-4 p-3 rounded-lg bg-blue-50 border border-blue-100 text-xs text-blue-800"></div>
                 </div>
-
-                <!-- Grid de Índices Principais (Cp/Cpk e Pp/Ppk - Padrão Planilha PPAP) -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-                        <span class="text-xs text-slate-400 font-medium block">Cp (Curto Prazo)</span>
-                        <span id="valCp" class="text-2xl sm:text-3xl font-bold text-white mt-1 block font-mono">--</span>
-                        <span class="text-[11px] text-slate-500 mt-1 block">(LSE - LIE) / 6σw</span>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md relative overflow-hidden">
-                        <div id="cpkHighlight" class="absolute inset-x-0 top-0 h-1 bg-slate-700"></div>
-                        <span class="text-xs text-slate-400 font-medium block">Cpk (Curto Prazo)</span>
-                        <span id="valCpk" class="text-2xl sm:text-3xl font-bold text-white mt-1 block font-mono">--</span>
-                        <span class="text-[11px] text-slate-500 mt-1 block">min(Cpi, Cps)</span>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-                        <span class="text-xs text-slate-400 font-medium block">Pp (Performance)</span>
-                        <span id="valPp" class="text-2xl sm:text-3xl font-bold text-cyan-300 mt-1 block font-mono">--</span>
-                        <span class="text-[11px] text-slate-500 mt-1 block">(LSE - LIE) / 6s</span>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md relative overflow-hidden">
-                        <div id="ppkHighlight" class="absolute inset-x-0 top-0 h-1 bg-slate-700"></div>
-                        <span class="text-xs text-slate-400 font-medium block">Ppk (Performance)</span>
-                        <span id="valPpk" class="text-2xl sm:text-3xl font-bold text-cyan-300 mt-1 block font-mono">--</span>
-                        <span class="text-[11px] text-slate-500 mt-1 block">min(Ppi, Pps)</span>
-                    </div>
-                </div>
-
-                <!-- Sub-índices Unilaterais & Taguchi Cpm -->
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                        <span class="text-[11px] text-slate-400 block">Cpi (Inferior)</span>
-                        <span id="valCpi" class="text-base font-bold text-slate-200 font-mono">--</span>
-                    </div>
-                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                        <span class="text-[11px] text-slate-400 block">Cps (Superior)</span>
-                        <span id="valCps" class="text-base font-bold text-slate-200 font-mono">--</span>
-                    </div>
-                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                        <span class="text-[11px] text-slate-400 block">Ppi (Inferior)</span>
-                        <span id="valPpi" class="text-base font-bold text-slate-200 font-mono">--</span>
-                    </div>
-                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                        <span class="text-[11px] text-slate-400 block">Pps (Superior)</span>
-                        <span id="valPps" class="text-base font-bold text-slate-200 font-mono">--</span>
-                    </div>
-                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 col-span-2 sm:col-span-1">
-                        <span class="text-[11px] text-slate-400 block">Cpm (Taguchi)</span>
-                        <span id="valCpm" class="text-base font-bold text-purple-300 font-mono">--</span>
-                    </div>
-                </div>
-
-                <!-- Gráfico de Curva Normal (Gauss) -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                        <div>
-                            <h3 class="text-base font-semibold text-white">Distribuição Normal do Processo (6σ)</h3>
-                            <p class="text-xs text-slate-400">Relação entre a dispersão natural do processo e a janela de tolerância</p>
-                        </div>
-                        <div class="flex items-center gap-4 text-xs">
-                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-0.5 bg-red-500 inline-block"></span> LIE / LSE</span>
-                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Média (X̄)</span>
-                            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-3 h-3 rounded-sm bg-blue-500/30 border border-blue-400 inline-block"></span> Curva 6σ</span>
-                        </div>
-                    </div>
-                    <div class="w-full h-64 sm:h-72 bg-slate-950 rounded-xl border border-slate-800/80 p-2 relative">
-                        <canvas id="gaussCanvas" class="w-full h-full block"></canvas>
-                    </div>
-                </div>
-
-                <!-- Estatísticas Detalhadas & PPM -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <h3 class="text-base font-semibold text-white mb-4">Parâmetros Estatísticos da Folha PPAP</h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-6 text-sm">
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Média do Processo (X̄)</span>
-                            <span id="statMedia" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Alvo Nominal / Centro</span>
-                            <span id="statAlvo" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Mínimo / Máximo Lido</span>
-                            <span id="statMinMax" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">σ Within (Curto Prazo)</span>
-                            <span id="statSigma" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">s Overall (Longo Prazo)</span>
-                            <span id="statSigmaOverall" class="font-mono font-semibold text-cyan-300">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Amplitude Média (R̄)</span>
-                            <span id="statRbar" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Descentralização (k)</span>
-                            <span id="statK" class="font-mono font-semibold text-slate-100">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">PPM Estimado (Overall)</span>
-                            <span id="statPpm" class="font-mono font-semibold text-amber-400">--</span>
-                        </div>
-                        <div class="border-b border-slate-800 pb-2">
-                            <span class="text-xs text-slate-400 block">Cr / Pr (Razão Capab.)</span>
-                            <span id="statCrPr" class="font-mono font-semibold text-blue-400">--</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Base Teórica Automotiva -->
-                <details class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 group">
-                    <summary class="text-sm font-semibold text-slate-200 cursor-pointer flex items-center justify-between list-none">
-                        <span>📚 Fundamentação Teórica & Critérios da Indústria Automotiva (AIAG / IATF)</span>
-                        <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-                    </summary>
-                    <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-3 leading-relaxed">
-                        <p>
-                            <strong class="text-slate-200">1. Índice Cp (Capabilidade Potencial):</strong> Mede a capacidade do processo caso ele estivesse perfeitamente centralizado no alvo nominal. Fórmula: <code class="text-blue-300 bg-slate-950 px-1.5 py-0.5 rounded">Cp = (LSE - LIE) / (6 · σ)</code>.
-                        </p>
-                        <p>
-                            <strong class="text-slate-200">2. Índice Cpk (Capabilidade Efetiva):</strong> Avalia a capabilidade real considerando o deslocamento da média (X̄) em relação ao centro da especificação. Fórmula: <code class="text-blue-300 bg-slate-950 px-1.5 py-0.5 rounded">Cpk = min(Cpi, Cps)</code>, onde <code class="text-slate-300">Cpi = (X̄ - LIE)/(3σ)</code> e <code class="text-slate-300">Cps = (LSE - X̄)/(3σ)</code>.
-                        </p>
-                        <p>
-                            <strong class="text-slate-200">3. Padrões Automotivos (PPAP / APQP):</strong>
-                            <br>• <strong>Cpk &lt; 1.00:</strong> Processo incapaz. Produz peças fora de especificação; exige contenção 100% imediata.
-                            <br>• <strong>1.00 ≤ Cpk &lt; 1.33:</strong> Processo marginalmente capaz. Não aceito para aprovação plena no setor automotivo sem plano de ação corretiva e inspeção intensificada.
-                            <br>• <strong>Cpk ≥ 1.33:</strong> Requisito mínimo padrão para processos estáveis e existentes na cadeia automotiva (Tier 1 / Tier 2).
-                            <br>• <strong>Cpk ≥ 1.67:</strong> Exigido para aprovação inicial de processos novos (PPAP) ou Características Especiais / Críticas (CC/SC).
-                        </p>
-                    </div>
-                </details>
-
             </div>
-        </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">Carta de Amplitude (R) por Avaliador</h3>
+                    <div class="h-64"><canvas id="chart-grr-r"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">Carta de Médias (X&#772;) por Peça e Avaliador</h3>
+                    <div class="h-64"><canvas id="chart-grr-x"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ABA 2: TENDÊNCIA (BIAS)
+             ===================================================================== -->
+        <section id="sec-bias" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Estudo de Tendência (Bias) — Método da Amostra Independente</h2>
+                        <p class="text-xs text-slate-500">Compara a média das medições de uma peça padrão com seu Valor de Referência (VR) rastreável.</p>
+                    </div>
+                    <button onclick="calculateBias(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        Calcular Tendência
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Valor de Referência Padrão (VR)</label>
+                            <input type="number" step="any" id="bias-ref" value="6.00" onchange="calculateBias(true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Variação Total do Processo (TV) <span class="text-slate-400 font-normal">(Opcional, para %Bias)</span></label>
+                            <input type="number" step="any" id="bias-tv" value="0.50" onchange="calculateBias(true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Leituras da Peça Padrão (n &ge; 10, separadas por vírgula ou linha)</label>
+                            <textarea id="bias-readings" rows="6" onchange="calculateBias(true)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">5.8, 5.7, 5.9, 5.9, 6.0, 6.1, 6.0, 5.9, 5.8, 6.0, 5.9, 5.9, 6.0, 5.9, 5.8</textarea>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Média das Leituras (X&#772;)</span>
+                            <div class="text-2xl font-bold text-slate-800 mt-1" id="bias-mean">0.0000</div>
+                            <div class="text-xs text-slate-500 mt-1">Tamanho da amostra (n): <span id="bias-n" class="font-semibold">0</span></div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Tendência (Bias = X&#772; - VR)</span>
+                            <div class="text-2xl font-bold text-blue-600 mt-1" id="bias-val">0.0000</div>
+                            <div class="text-xs text-slate-500 mt-1">%Tendência (%Bias): <span id="bias-pct" class="font-semibold">0.00%</span></div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Desvio Padrão Repetibilidade (&sigma;<sub>r</sub>)</span>
+                            <div class="text-xl font-bold text-slate-800 mt-1" id="bias-std">0.0000</div>
+                            <div class="text-xs text-slate-500 mt-1">Erro Padrão da Média (&sigma;<sub>x&#772;</sub>): <span id="bias-se" class="font-semibold">0.0000</span></div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Intervalo de Confiança (95%)</span>
+                            <div class="text-base font-bold text-slate-800 mt-1" id="bias-ci">[0.0000 ; 0.0000]</div>
+                            <div class="text-xs text-slate-500 mt-1">Estatística t: <span id="bias-t" class="font-semibold">0.000</span> (t<sub>crítico</sub>: <span id="bias-tcrit">0.000</span>)</div>
+                        </div>
+
+                        <div id="bias-verdict" class="sm:col-span-2 p-4 rounded-xl border flex items-start gap-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-700 mb-3">Comportamento das Leituras vs. Valor de Referência (VR)</h3>
+                <div class="h-64"><canvas id="chart-bias"></canvas></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ABA 3: LINEARIDADE
+             ===================================================================== -->
+        <section id="sec-linearity" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Estudo de Linearidade</h2>
+                        <p class="text-xs text-slate-500">Avalia a diferença nos valores de tendência ao longo da faixa normal de operação do instrumento (mínimo 5 peças).</p>
+                    </div>
+                    <button onclick="calculateLinearity(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        Calcular Linearidade
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 overflow-x-auto">
+                        <div class="mb-3 flex items-center gap-3">
+                            <label class="text-xs font-semibold text-slate-600">Variação Total do Processo (TV):</label>
+                            <input type="number" step="any" id="lin-tv" value="10.0" onchange="calculateLinearity(true)" class="w-28 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-sm outline-none">
+                        </div>
+                        <table class="w-full text-xs text-center border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                    <th class="py-2 px-2">Peça</th>
+                                    <th class="py-2 px-2">Valor Ref. (x)</th>
+                                    <th class="py-2 px-2">Medições (separadas por vírgula)</th>
+                                    <th class="py-2 px-2">Média</th>
+                                    <th class="py-2 px-2">Bias Médio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lin-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <h3 class="text-xs font-bold text-slate-600 uppercase">Equação de Regressão: Bias = b<sub>0</sub> + b<sub>1</sub> &middot; x</h3>
+                            <div class="grid grid-cols-2 gap-3 pt-2">
+                                <div>
+                                    <span class="text-[11px] text-slate-500 block">Inclinação (b<sub>1</sub>)</span>
+                                    <span class="text-lg font-bold text-slate-800" id="lin-slope">0.0000</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-slate-500 block">Intercepto (b<sub>0</sub>)</span>
+                                    <span class="text-lg font-bold text-slate-800" id="lin-intercept">0.0000</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-slate-500 block">Linearidade (|b<sub>1</sub>| &times; TV)</span>
+                                    <span class="text-lg font-bold text-blue-600" id="lin-val">0.0000</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-slate-500 block">%Linearidade</span>
+                                    <span class="text-lg font-bold text-blue-600" id="lin-pct">0.00%</span>
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-slate-200 flex justify-between text-xs text-slate-600">
+                                <span>Coef. Determinação (R<sup>2</sup>): <strong id="lin-r2">0.00%</strong></span>
+                                <span>Teste t Inclinação (t<sub>b1</sub>): <strong id="lin-tb1">0.000</strong></span>
+                            </div>
+                        </div>
+
+                        <div id="lin-verdict" class="p-4 rounded-xl border text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-700 mb-3">Gráfico de Linearidade (Tendência vs. Valor de Referência)</h3>
+                <div class="h-72"><canvas id="chart-linearity"></canvas></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             ABA 4: ESTABILIDADE
+             ===================================================================== -->
+        <section id="sec-stability" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Estudo de Estabilidade (Carta de Controle X&#772; &amp; R)</h2>
+                        <p class="text-xs text-slate-500">Monitora a consistência do sistema de medição ao longo do tempo utilizando uma peça padrão.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addStabilitySubgroup()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Subgrupo
+                        </button>
+                        <button onclick="calculateStability(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                            Atualizar Cartas
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 overflow-x-auto max-h-80">
+                        <table class="w-full text-xs text-center border-collapse">
+                            <thead class="sticky top-0 bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2 px-2">Subgrupo / Data</th>
+                                    <th class="py-2 px-2">Leitura 1</th>
+                                    <th class="py-2 px-2">Leitura 2</th>
+                                    <th class="py-2 px-2">Leitura 3</th>
+                                    <th class="py-2 px-2">Média (X&#772;)</th>
+                                    <th class="py-2 px-2">Amplitude (R)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stab-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[11px] font-bold text-slate-500 uppercase">Carta de Médias (X&#772;&#772;)</span>
+                                <div class="text-lg font-bold text-slate-800 mt-0.5" id="stab-xbar">0.000</div>
+                                <div class="text-[11px] text-slate-500 mt-1">
+                                    LSC: <span id="stab-ucl-x" class="font-mono font-semibold">0.000</span><br>
+                                    LIC: <span id="stab-lcl-x" class="font-mono font-semibold">0.000</span>
+                                </div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[11px] font-bold text-slate-500 uppercase">Carta de Amplitude (R&#772;)</span>
+                                <div class="text-lg font-bold text-slate-800 mt-0.5" id="stab-rbar">0.000</div>
+                                <div class="text-[11px] text-slate-500 mt-1">
+                                    LSC: <span id="stab-ucl-r" class="font-mono font-semibold">0.000</span><br>
+                                    LIC: <span id="stab-lcl-r" class="font-mono font-semibold">0.000</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="stab-verdict" class="p-4 rounded-xl border text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">Carta de Controle de Médias (X&#772;)</h3>
+                    <div class="h-64"><canvas id="chart-stab-x"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">Carta de Controle de Amplitude (R)</h3>
+                    <div class="h-64"><canvas id="chart-stab-r"></canvas></div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
+    <!-- Rodapé -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <span>MSA Pro — Baseado nas diretrizes do Manual AIAG MSA 4ª Edição</span>
+            <span>Constantes estatísticas: d<sub>2</sub>, d<sub>2</sub>*, D<sub>3</sub>, D<sub>4</sub>, A<sub>2</sub> padronizadas</span>
+        </div>
+    </footer>
+
     <script>
-        // Tabela de constantes d2 e c4 da norma AIAG SPC para tamanhos de subgrupo n = 2 até 10
-        const TABELA_D2 = {
-            2: 1.128,
-            3: 1.693,
-            4: 2.059,
-            5: 2.326,
-            6: 2.534,
-            7: 2.704,
-            8: 2.847,
-            9: 2.970,
-            10: 3.078
-        };
+        lucide.createIcons();
 
-        const TABELA_C4 = {
-            2: 0.7979,
-            3: 0.8862,
-            4: 0.9213,
-            5: 0.9400,
-            6: 0.9515,
-            7: 0.9594,
-            8: 0.9650,
-            9: 0.9693,
-            10: 0.9727
-        };
+        // =========================================================================
+        // PWA: SERVICE WORKER & INSTALAÇÃO
+        // =========================================================================
+        let deferredPrompt = null;
 
-        let ultimoResultado = null;
-
-        // Sincroniza LIE e LSE a partir de Nominal + Tolerâncias (padrão folha PPAP)
-        function sincronizarPorNominal() {
-            const nom = parseFloat(document.getElementById('nominal').value);
-            const tInf = parseFloat(document.getElementById('tolInf').value);
-            const tSup = parseFloat(document.getElementById('tolSup').value);
-
-            if (!isNaN(nom) && !isNaN(tInf)) {
-                const lieCalc = nom - Math.abs(tInf);
-                document.getElementById('lie').value = Number(lieCalc.toFixed(6));
-            }
-            if (!isNaN(nom) && !isNaN(tSup)) {
-                const lseCalc = nom + Math.abs(tSup);
-                document.getElementById('lse').value = Number(lseCalc.toFixed(6));
-            }
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
         }
 
-        // Sincroniza Nominal e Tolerâncias quando LIE/LSE são digitados diretamente
-        function sincronizarPorLimites() {
-            const lie = parseFloat(document.getElementById('lie').value);
-            const lse = parseFloat(document.getElementById('lse').value);
-            if (!isNaN(lie) && !isNaN(lse) && lse > lie) {
-                const nom = (lie + lse) / 2;
-                const meiaTol = (lse - lie) / 2;
-                document.getElementById('nominal').value = Number(nom.toFixed(6));
-                document.getElementById('tolInf').value = Number((-meiaTol).toFixed(6));
-                document.getElementById('tolSup').value = Number(meiaTol.toFixed(6));
-            }
-        }
-
-        // Importa arquivo .xls, .xlsx ou .csv diretamente no navegador via SheetJS
-        function importarPlanilha(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: null });
-
-                    let lieEncontrado = null;
-                    let lseEncontrado = null;
-                    let nominalEncontrado = null;
-                    const medicoesExtraidas = [];
-
-                    // Varre células buscando palavras-chave de LIE/LSE/Nominal e valores numéricos de medição
-                    for (let r = 0; r < rows.length; r++) {
-                        for (let c = 0; c < rows[r].length; c++) {
-                            const cell = rows[r][c];
-                            if (typeof cell === 'string') {
-                                const txt = cell.toUpperCase().trim();
-                                const vizinhoDir = typeof rows[r][c + 1] === 'number' ? rows[r][c + 1] : null;
-                                const vizinhoBaixo = (rows[r + 1] && typeof rows[r + 1][c] === 'number') ? rows[r + 1][c] : null;
-                                const val = vizinhoDir !== null ? vizinhoDir : vizinhoBaixo;
-
-                                if (val !== null) {
-                                    if (txt.includes('LIE') || txt.includes('LSL') || txt.includes('MÍN') || txt.includes('MIN')) {
-                                        if (lieEncontrado === null) lieEncontrado = val;
-                                    } else if (txt.includes('LSE') || txt.includes('USL') || txt.includes('MÁX') || txt.includes('MAX')) {
-                                        if (lseEncontrado === null) lseEncontrado = val;
-                                    } else if (txt.includes('NOMINAL') || txt.includes('ALVO') || txt.includes('TARGET')) {
-                                        if (nominalEncontrado === null) nominalEncontrado = val;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Coleta números na faixa plausível das medições
-                    for (let r = 0; r < rows.length; r++) {
-                        for (let c = 0; c < rows[r].length; c++) {
-                            const cell = rows[r][c];
-                            if (typeof cell === 'number' && isFinite(cell)) {
-                                if (lieEncontrado !== null && lseEncontrado !== null) {
-                                    const margem = (lseEncontrado - lieEncontrado) * 2;
-                                    if (cell >= (lieEncontrado - margem) && cell <= (lseEncontrado + margem) &&
-                                        cell !== lieEncontrado && cell !== lseEncontrado && cell !== nominalEncontrado) {
-                                        medicoesExtraidas.push(cell);
-                                    }
-                                } else if (!Number.isInteger(cell)) {
-                                    medicoesExtraidas.push(cell);
-                                }
-                            }
-                        }
-                    }
-
-                    if (lieEncontrado !== null) document.getElementById('lie').value = lieEncontrado;
-                    if (lseEncontrado !== null) document.getElementById('lse').value = lseEncontrado;
-                    if (lieEncontrado !== null && lseEncontrado !== null) sincronizarPorLimites();
-
-                    if (medicoesExtraidas.length > 0) {
-                        document.getElementById('dadosInput').value = medicoesExtraidas.join(', ');
-                        atualizarContador();
-                    }
-
-                    if (lieEncontrado !== null && lseEncontrado !== null && medicoesExtraidas.length >= 5) {
-                        calcularCapabilidade();
-                    } else {
-                        mostrarAlerta(`Planilha "${file.name}" carregada (${medicoesExtraidas.length} valores lidos). Confira LIE, LSE e os dados antes de calcular.`);
-                    }
-                } catch (err) {
-                    mostrarAlerta('Não foi possível ler o arquivo selecionado. Tente copiar e colar as colunas de medição diretamente no campo de amostras.');
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        // Exibe ou oculta o campo de tamanho de subgrupo
-        function toggleSubgrupo() {
-            const metodo = document.getElementById('metodoDesvio').value;
-            const container = document.getElementById('subgrupoContainer');
-            if (metodo === 'within_rbar' || metodo === 'within_sbar') {
-                container.classList.remove('hidden');
-            } else {
-                container.classList.add('hidden');
-            }
-        }
-
-        // Extrai números válidos da área de texto
-        function extrairAmostras() {
-            const texto = document.getElementById('dadosInput').value;
-            const tokens = texto.trim().split(/[\s,;]+/).filter(t => t.length > 0);
-            const numeros = [];
-            for (const token of tokens) {
-                const val = parseFloat(token);
-                if (!isNaN(val) && isFinite(val)) {
-                    numeros.push(val);
-                }
-            }
-            return numeros;
-        }
-
-        function atualizarContador() {
-            const amostras = extrairAmostras();
-            document.getElementById('contadorAmostras').textContent = `${amostras.length} amostras`;
-        }
-
-        function mostrarAlerta(msg) {
-            const box = document.getElementById('alertBox');
-            document.getElementById('alertMessage').textContent = msg;
-            box.classList.remove('hidden');
-        }
-
-        function fecharAlerta() {
-            document.getElementById('alertBox').classList.add('hidden');
-        }
-
-        function normalCDF(z) {
-            if (z < -8) return 0;
-            if (z > 8) return 1;
-            const sign = z < 0 ? -1 : 1;
-            const x = Math.abs(z) / Math.sqrt(2);
-            const t = 1 / (1 + 0.3275911 * x);
-            const a1 = 0.254829592;
-            const a2 = -0.284496736;
-            const a3 = 1.421413741;
-            const a4 = -1.453152027;
-            const a5 = 1.061405429;
-            const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-            return 0.5 * (1 + sign * erf);
-        }
-
-        function calcularCapabilidade() {
-            fecharAlerta();
-
-            const lie = parseFloat(document.getElementById('lie').value);
-            const lse = parseFloat(document.getElementById('lse').value);
-            const criterioMinimo = parseFloat(document.getElementById('criterioAutomotivo').value);
-            const metodo = document.getElementById('metodoDesvio').value;
-            const amostras = extrairAmostras();
-
-            if (isNaN(lie) || isNaN(lse)) {
-                mostrarAlerta('Por favor, informe valores numéricos válidos para o LIE e o LSE.');
-                return;
-            }
-            if (lse <= lie) {
-                mostrarAlerta('O Limite Superior (LSE) deve ser estritamente maior que o Limite Inferior (LIE).');
-                return;
-            }
-            if (amostras.length < 5) {
-                mostrarAlerta('Insira pelo menos 5 medições para realizar o cálculo estatístico (recomendado ≥ 30).');
-                return;
-            }
-
-            const n = amostras.length;
-            const soma = amostras.reduce((acc, v) => acc + v, 0);
-            const media = soma / n;
-            const minAmostra = Math.min(...amostras);
-            const maxAmostra = Math.max(...amostras);
-
-            const somaQuadrados = amostras.reduce((acc, v) => acc + Math.pow(v - media, 2), 0);
-            const sigmaOverall = Math.sqrt(somaQuadrados / (n - 1));
-
-            let sigmaWithin = 0;
-            let rBarra = 0;
-
-            if (metodo === 'within_mr') {
-                let somaMR = 0;
-                for (let i = 1; i < n; i++) {
-                    somaMR += Math.abs(amostras[i] - amostras[i - 1]);
-                }
-                rBarra = somaMR / (n - 1);
-                sigmaWithin = rBarra / TABELA_D2[2];
-            } else if (metodo === 'within_rbar') {
-                const k = parseInt(document.getElementById('tamanhoSubgrupo').value, 10);
-                if (isNaN(k) || k < 2 || k > 10) {
-                    mostrarAlerta('O tamanho do subgrupo deve estar entre 2 e 10.');
-                    return;
-                }
-                const numSubgrupos = Math.floor(n / k);
-                if (numSubgrupos < 2) {
-                    mostrarAlerta(`Para subgrupos de tamanho ${k}, são necessários pelo menos ${k * 2} dados.`);
-                    return;
-                }
-                let somaAmplitudes = 0;
-                for (let g = 0; g < numSubgrupos; g++) {
-                    const fatia = amostras.slice(g * k, (g + 1) * k);
-                    somaAmplitudes += (Math.max(...fatia) - Math.min(...fatia));
-                }
-                rBarra = somaAmplitudes / numSubgrupos;
-                sigmaWithin = rBarra / TABELA_D2[k];
-            } else if (metodo === 'within_sbar') {
-                const k = parseInt(document.getElementById('tamanhoSubgrupo').value, 10);
-                if (isNaN(k) || k < 2 || k > 10) {
-                    mostrarAlerta('O tamanho do subgrupo deve estar entre 2 e 10.');
-                    return;
-                }
-                const numSubgrupos = Math.floor(n / k);
-                if (numSubgrupos < 2) {
-                    mostrarAlerta(`Para subgrupos de tamanho ${k}, são necessários pelo menos ${k * 2} dados.`);
-                    return;
-                }
-                let somaDesvios = 0;
-                let somaAmplitudes = 0;
-                for (let g = 0; g < numSubgrupos; g++) {
-                    const fatia = amostras.slice(g * k, (g + 1) * k);
-                    const medSub = fatia.reduce((a, b) => a + b, 0) / k;
-                    const sqSub = fatia.reduce((a, b) => a + Math.pow(b - medSub, 2), 0);
-                    somaDesvios += Math.sqrt(sqSub / (k - 1));
-                    somaAmplitudes += (Math.max(...fatia) - Math.min(...fatia));
-                }
-                const sBarra = somaDesvios / numSubgrupos;
-                rBarra = somaAmplitudes / numSubgrupos;
-                sigmaWithin = sBarra / TABELA_C4[k];
-            }
-
-            if (sigmaWithin === 0 || sigmaOverall === 0 || isNaN(sigmaWithin)) {
-                mostrarAlerta('O desvio padrão calculado é zero. Não é possível calcular Cp/Cpk.');
-                return;
-            }
-
-            const cp = (lse - lie) / (6 * sigmaWithin);
-            const cpi = (media - lie) / (3 * sigmaWithin);
-            const cps = (lse - media) / (3 * sigmaWithin);
-            const cpk = Math.min(cpi, cps);
-
-            const pp = (lse - lie) / (6 * sigmaOverall);
-            const ppi = (media - lie) / (3 * sigmaOverall);
-            const pps = (lse - media) / (3 * sigmaOverall);
-            const ppk = Math.min(ppi, pps);
-
-            const nominalInput = parseFloat(document.getElementById('nominal').value);
-            const alvo = !isNaN(nominalInput) ? nominalInput : (lse + lie) / 2;
-            const sigmaTaguchi = Math.sqrt(Math.pow(sigmaOverall, 2) + Math.pow(media - alvo, 2));
-            const cpm = (lse - lie) / (6 * sigmaTaguchi);
-
-            const meiaTolerancia = (lse - lie) / 2;
-            const kDescentralizacao = Math.abs(alvo - media) / meiaTolerancia;
-            const cr = (1 / cp) * 100;
-            const pr = (1 / pp) * 100;
-
-            const zInferior = (lie - media) / sigmaOverall;
-            const zSuperior = (lse - media) / sigmaOverall;
-            const probAbaixoLIE = normalCDF(zInferior);
-            const probAcimaLSE = 1 - normalCDF(zSuperior);
-            const ppmTotal = (probAbaixoLIE + probAcimaLSE) * 1_000_000;
-
-            document.getElementById('valCp').textContent = cp.toFixed(2);
-            document.getElementById('valCpk').textContent = cpk.toFixed(2);
-            document.getElementById('valPp').textContent = pp.toFixed(2);
-            document.getElementById('valPpk').textContent = ppk.toFixed(2);
-
-            document.getElementById('valCpi').textContent = cpi.toFixed(2);
-            document.getElementById('valCps').textContent = cps.toFixed(2);
-            document.getElementById('valPpi').textContent = ppi.toFixed(2);
-            document.getElementById('valPps').textContent = pps.toFixed(2);
-            document.getElementById('valCpm').textContent = cpm.toFixed(2);
-
-            document.getElementById('statMedia').textContent = media.toFixed(4);
-            document.getElementById('statAlvo').textContent = alvo.toFixed(4);
-            document.getElementById('statMinMax').textContent = `${minAmostra.toFixed(3)} / ${maxAmostra.toFixed(3)}`;
-            document.getElementById('statSigma').textContent = sigmaWithin.toFixed(5);
-            document.getElementById('statSigmaOverall').textContent = sigmaOverall.toFixed(5);
-            document.getElementById('statRbar').textContent = rBarra.toFixed(5);
-            document.getElementById('statK').textContent = `${(kDescentralizacao * 100).toFixed(1)}%`;
-            document.getElementById('statPpm').textContent = ppmTotal < 0.01 ? '< 0.01 PPM' : `${ppmTotal.toFixed(1)} PPM`;
-            document.getElementById('statCrPr').textContent = `${cr.toFixed(1)}% / ${pr.toFixed(1)}%`;
-
-            avaliarConformidade(cp, cpk, pp, ppk, criterioMinimo, n, media, alvo);
-
-            ultimoResultado = { lie, lse, media, sigma: sigmaOverall, sigmaWithin, alvo };
-            desenharCurvaGauss();
-        }
-
-        function avaliarConformidade(cp, cpk, pp, ppk, criterioMinimo, n, media, alvo) {
-            const card = document.getElementById('statusCard');
-            const badge = document.getElementById('statusBadge');
-            const titulo = document.getElementById('statusTitulo');
-            const desc = document.getElementById('statusDescricao');
-            const iconBg = document.getElementById('statusIconBg');
-            const icon = document.getElementById('statusIcon');
-            const cpkBar = document.getElementById('cpkHighlight');
-            const ppkBar = document.getElementById('ppkHighlight');
-
-            const indiceCritico = Math.min(cpk, ppk);
-            const nomeIndiceCritico = cpk <= ppk ? 'Cpk' : 'Ppk';
-
-            let avisoAmostra = n < 30 ? ` (Atenção: n=${n} é inferior ao mínimo de 30 peças recomendado pelo PPAP).` : '';
-            let direcaoDesvio = media > alvo ? 'deslocada para o LSE (superior)' : 'deslocada para o LIE (inferior)';
-
-            if (indiceCritico >= criterioMinimo) {
-                card.className = 'bg-emerald-950/40 border border-emerald-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
-                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                badge.textContent = 'CONFORME • APROVADO PPAP';
-                iconBg.className = 'p-3 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0';
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
-                cpkBar.className = 'absolute inset-x-0 top-0 h-1 bg-emerald-500';
-                ppkBar.className = 'absolute inset-x-0 top-0 h-1 bg-emerald-500';
-
-                titulo.textContent = `Estudo Conforme (Cpk = ${cpk.toFixed(2)} | Ppk = ${ppk.toFixed(2)} ≥ ${criterioMinimo.toFixed(2)})`;
-                desc.textContent = `O processo atende integralmente aos requisitos automotivos tanto em curto prazo (Cpk) quanto em performance global (Ppk). Apto para aprovação no PPAP.${avisoAmostra}`;
-            } else if (indiceCritico >= 1.00 && indiceCritico < criterioMinimo) {
-                card.className = 'bg-amber-950/40 border border-amber-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
-                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                badge.textContent = 'NÃO CONFORME • REQUER PLANO DE AÇÃO';
-                iconBg.className = 'p-3 rounded-xl bg-amber-500/20 text-amber-400 shrink-0';
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>';
-                cpkBar.className = `absolute inset-x-0 top-0 h-1 ${cpk >= criterioMinimo ? 'bg-emerald-500' : 'bg-amber-500'}`;
-                ppkBar.className = `absolute inset-x-0 top-0 h-1 ${ppk >= criterioMinimo ? 'bg-emerald-500' : 'bg-amber-500'}`;
-
-                if (cp >= criterioMinimo && pp >= criterioMinimo) {
-                    titulo.textContent = `Não Conforme por Descentralização (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < ${criterioMinimo.toFixed(2)})`;
-                    desc.textContent = `A dispersão é aceitável (Cp = ${cp.toFixed(2)}, Pp = ${pp.toFixed(2)}), porém a média está ${direcaoDesvio}. Centralize o processo no alvo nominal para aprovar o estudo.${avisoAmostra}`;
-                } else {
-                    titulo.textContent = `Abaixo do Critério Automotivo (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < ${criterioMinimo.toFixed(2)})`;
-                    desc.textContent = `O índice ${nomeIndiceCritico} está abaixo do mínimo exigido (${criterioMinimo.toFixed(2)}). Segundo o manual PPAP, o processo não pode ser aprovado sem plano de ação corretiva.${avisoAmostra}`;
-                }
-            } else {
-                card.className = 'bg-red-950/40 border border-red-700/80 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
-                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30';
-                badge.textContent = 'NÃO CONFORME • PROCESSO INCAPAZ';
-                iconBg.className = 'p-3 rounded-xl bg-red-500/20 text-red-400 shrink-0';
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
-                cpkBar.className = 'absolute inset-x-0 top-0 h-1 bg-red-500';
-                ppkBar.className = 'absolute inset-x-0 top-0 h-1 bg-red-500';
-
-                titulo.textContent = `Processo Incapaz (${nomeIndiceCritico} = ${indiceCritico.toFixed(2)} < 1.00)`;
-                desc.textContent = `Risco severo de refugo fora de especificação. Exige contenção 100% imediata do lote e revisão das causas de variação.${avisoAmostra}`;
-            }
-        }
-
-        function desenharCurvaGauss() {
-            const canvas = document.getElementById('gaussCanvas');
-            const ctx = canvas.getContext('2d');
-            const rect = canvas.parentElement.getBoundingClientRect();
-
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
-            ctx.scale(dpr, dpr);
-
-            const w = rect.width;
-            const h = rect.height;
-
-            ctx.clearRect(0, 0, w, h);
-
-            if (!ultimoResultado) {
-                ctx.fillStyle = '#64748b';
-                ctx.font = '13px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('O gráfico da curva normal aparecerá aqui após o cálculo.', w / 2, h / 2);
-                return;
-            }
-
-            const { lie, lse, media, sigma } = ultimoResultado;
-
-            const minX = Math.min(lie, media - 4 * sigma) - (lse - lie) * 0.12;
-            const maxX = Math.max(lse, media + 4 * sigma) + (lse - lie) * 0.12;
-
-            const padLeft = 24;
-            const padRight = 24;
-            const padTop = 28;
-            const padBottom = 34;
-            const plotW = w - padLeft - padRight;
-            const plotH = h - padTop - padBottom;
-
-            const mapX = (val) => padLeft + ((val - minX) / (maxX - minX)) * plotW;
-            const pdf = (x) => {
-                const z = (x - media) / sigma;
-                return Math.exp(-0.5 * z * z);
-            };
-
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(padLeft, h - padBottom);
-            ctx.lineTo(w - padRight, h - padBottom);
-            ctx.stroke();
-
-            const steps = 200;
-            const stepSize = (maxX - minX) / steps;
-
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
-            ctx.beginPath();
-            ctx.moveTo(mapX(minX), h - padBottom);
-            for (let i = 0; i <= steps; i++) {
-                const xVal = minX + i * stepSize;
-                if (xVal <= lie) {
-                    const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
-                    ctx.lineTo(mapX(xVal), yVal);
-                }
-            }
-            ctx.lineTo(mapX(Math.min(lie, maxX)), h - padBottom);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.moveTo(mapX(Math.max(lse, minX)), h - padBottom);
-            for (let i = 0; i <= steps; i++) {
-                const xVal = minX + i * stepSize;
-                if (xVal >= lse) {
-                    const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
-                    ctx.lineTo(mapX(xVal), yVal);
-                }
-            }
-            ctx.lineTo(mapX(maxX), h - padBottom);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = 'rgba(59, 130, 246, 0.18)';
-            ctx.beginPath();
-            ctx.moveTo(mapX(minX), h - padBottom);
-            for (let i = 0; i <= steps; i++) {
-                const xVal = minX + i * stepSize;
-                const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
-                ctx.lineTo(mapX(xVal), yVal);
-            }
-            ctx.lineTo(mapX(maxX), h - padBottom);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = '#60a5fa';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            for (let i = 0; i <= steps; i++) {
-                const xVal = minX + i * stepSize;
-                const yVal = (h - padBottom) - pdf(xVal) * (plotH * 0.85);
-                if (i === 0) ctx.moveTo(mapX(xVal), yVal);
-                else ctx.lineTo(mapX(xVal), yVal);
-            }
-            ctx.stroke();
-
-            const xMedia = mapX(media);
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(xMedia, padTop);
-            ctx.lineTo(xMedia, h - padBottom);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            ctx.fillStyle = '#fbbf24';
-            ctx.font = 'bold 11px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`X̄=${media.toFixed(2)}`, xMedia, padTop - 8);
-
-            const desenharLimite = (valor, rotulo) => {
-                const xPos = mapX(valor);
-                ctx.strokeStyle = '#ef4444';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(xPos, padTop);
-                ctx.lineTo(xPos, h - padBottom);
-                ctx.stroke();
-
-                ctx.fillStyle = '#f87171';
-                ctx.font = 'bold 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(rotulo, xPos, padTop - 8);
-                ctx.fillText(valor.toFixed(2), xPos, h - padBottom + 16);
-            };
-
-            desenharLimite(lie, 'LIE');
-            desenharLimite(lse, 'LSE');
-        }
-
-        function carregarExemplo() {
-            document.getElementById('nominal').value = '25.00';
-            document.getElementById('tolInf').value = '-0.05';
-            document.getElementById('tolSup').value = '0.05';
-            sincronizarPorNominal();
-
-            document.getElementById('criterioAutomotivo').value = '1.67';
-            document.getElementById('metodoDesvio').value = 'within_mr';
-            toggleSubgrupo();
-
-            const dadosExemplo = [
-                25.002, 24.998, 25.005, 25.001, 24.995,
-                25.003, 25.008, 24.997, 25.000, 25.004,
-                24.996, 25.001, 25.006, 24.999, 25.002,
-                24.994, 25.003, 25.007, 25.001, 24.998,
-                25.004, 25.000, 24.997, 25.005, 25.002,
-                24.999, 25.003, 24.996, 25.001, 25.004
-            ];
-
-            document.getElementById('dadosInput').value = dadosExemplo.join(', ');
-            atualizarContador();
-            calcularCapabilidade();
-        }
-
-        function limparDados() {
-            fecharAlerta();
-            document.getElementById('nominal').value = '';
-            document.getElementById('tolInf').value = '';
-            document.getElementById('tolSup').value = '';
-            document.getElementById('lie').value = '';
-            document.getElementById('lse').value = '';
-            document.getElementById('dadosInput').value = '';
-            document.getElementById('excelInput').value = '';
-            atualizarContador();
-
-            document.getElementById('valCp').textContent = '--';
-            document.getElementById('valCpk').textContent = '--';
-            document.getElementById('valPp').textContent = '--';
-            document.getElementById('valPpk').textContent = '--';
-            document.getElementById('valCpi').textContent = '--';
-            document.getElementById('valCps').textContent = '--';
-            document.getElementById('valPpi').textContent = '--';
-            document.getElementById('valPps').textContent = '--';
-            document.getElementById('valCpm').textContent = '--';
-
-            document.getElementById('statMedia').textContent = '--';
-            document.getElementById('statElAlvo').textContent = '--';
-            document.getElementById('statMinMax').textContent = '--';
-            document.getElementById('statSigma').textContent = '--';
-            document.getElementById('statSigmaOverall').textContent = '--';
-            document.getElementById('statRbar').textContent = '--';
-            document.getElementById('statK').textContent = '--';
-            document.getElementById('statPpm').textContent = '--';
-            document.getElementById('statCrPr').textContent = '--';
-
-            const card = document.getElementById('statusCard');
-            card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl transition-all';
-            const badge = document.getElementById('statusBadge');
-            badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
-            badge.textContent = 'AGUARDANDO DADOS';
-            document.getElementById('statusTitulo').textContent = 'Insira os dados para iniciar a análise';
-            document.getElementById('statusDescricao').textContent = 'Preencha os limites de especificação (LIE/LSE) e as medições do processo para avaliar a conformidade segundo as normas automotivas.';
-            document.getElementById('cpkHighlight').className = 'absolute inset-x-0 top-0 h-1 bg-slate-700';
-            document.getElementById('ppkHighlight').className = 'absolute inset-x-0 top-0 h-1 bg-slate-700';
-
-            ultimoResultado = null;
-            desenharCurvaGauss();
-        }
-
-        function imprimirRelatorio() {
-            const printDateEl = document.getElementById('printDate');
-            if (printDateEl) {
-                printDateEl.textContent = 'Emitido em: ' + new Date().toLocaleString('pt-BR');
-            }
-            desenharCurvaGauss();
-            setTimeout(() => {
-                window.print();
-            }, 100);
-        }
-
-        window.addEventListener('resize', () => {
-            desenharCurvaGauss();
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('btn-install-pwa');
+            if (installBtn) installBtn.classList.remove('hidden');
         });
 
-        window.onload = function() {
-            desenharCurvaGauss();
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById('btn-install-pwa').classList.add('hidden');
+        }
+
+        window.addEventListener('appinstalled', () => {
+            showToast('MSA Pro instalado como aplicativo!');
+        });
+
+        // =========================================================================
+        // PERSISTÊNCIA DE CONFIGURAÇÕES E DADOS (localStorage)
+        // =========================================================================
+        const STORAGE_KEY = 'msa_pro_aiag_state_v1';
+
+        function collectCurrentState() {
+            const nParts = parseInt(document.getElementById('grr-parts').value);
+            const nApp = parseInt(document.getElementById('grr-appraisers').value);
+            const nTrials = parseInt(document.getElementById('grr-trials').value);
+
+            const grrCells = [];
+            for (let p = 0; p < nParts; p++) {
+                const partArr = [];
+                for (let a = 0; a < nApp; a++) {
+                    const appArr = [];
+                    for (let t = 0; t < nTrials; t++) {
+                        const el = document.getElementById(`grr-cell-${p}-${a}-${t}`);
+                        appArr.push(el ? el.value : '0');
+                    }
+                    partArr.push(appArr);
+                }
+                grrCells.push(partArr);
+            }
+
+            const linearityRows = [];
+            for (let i = 0; i < SAMPLE_LINEARITY.length; i++) {
+                const refEl = document.getElementById(`lin-ref-${i}`);
+                const valsEl = document.getElementById(`lin-vals-${i}`);
+                if (refEl && valsEl) {
+                    linearityRows.push({ ref: refEl.value, valsText: valsEl.value });
+                }
+            }
+
+            const activeTab = ['grr', 'bias', 'linearity', 'stability'].find(
+                id => !document.getElementById(`sec-${id}`).classList.contains('hidden')
+            ) || 'grr';
+
+            return {
+                activeTab,
+                grr: {
+                    parts: document.getElementById('grr-parts').value,
+                    appraisers: document.getElementById('grr-appraisers').value,
+                    trials: document.getElementById('grr-trials').value,
+                    tolerance: document.getElementById('grr-tolerance').value,
+                    cells: grrCells
+                },
+                bias: {
+                    ref: document.getElementById('bias-ref').value,
+                    tv: document.getElementById('bias-tv').value,
+                    readings: document.getElementById('bias-readings').value
+                },
+                linearity: {
+                    tv: document.getElementById('lin-tv').value,
+                    rows: linearityRows
+                },
+                stability: stabilityData
+            };
+        }
+
+        function saveState(notify = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(collectCurrentState()));
+                if (notify) showToast('Configurações e dados salvos!');
+            } catch (err) {
+                console.warn('Não foi possível salvar no localStorage:', err);
+            }
+        }
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const state = JSON.parse(raw);
+
+                if (state.grr) {
+                    document.getElementById('grr-parts').value = state.grr.parts ?? '10';
+                    document.getElementById('grr-appraisers').value = state.grr.appraisers ?? '3';
+                    document.getElementById('grr-trials').value = state.grr.trials ?? '3';
+                    document.getElementById('grr-tolerance').value = state.grr.tolerance ?? '0.50';
+                    rebuildGRRTable(false, false, state.grr.cells);
+                } else {
+                    rebuildGRRTable(true, false);
+                }
+
+                if (state.bias) {
+                    document.getElementById('bias-ref').value = state.bias.ref ?? '6.00';
+                    document.getElementById('bias-tv').value = state.bias.tv ?? '0.50';
+                    document.getElementById('bias-readings').value = state.bias.readings ?? '';
+                }
+                calculateBias(false);
+
+                buildLinearityTable(state.linearity);
+
+                stabilityData = Array.isArray(state.stability) && state.stability.length > 0
+                    ? JSON.parse(JSON.stringify(state.stability))
+                    : JSON.parse(JSON.stringify(SAMPLE_STABILITY));
+                buildStabilityTable(false);
+
+                if (state.activeTab) {
+                    switchTab(state.activeTab);
+                }
+
+                return true;
+            } catch (err) {
+                console.warn('Erro ao carregar dados salvos:', err);
+                return false;
+            }
+        }
+
+        // =========================================================================
+        // TABELAS DE CONSTANTES ESTATÍSTICAS (AIAG MSA 4ª EDIÇÃO)
+        // =========================================================================
+        const D2_TABLE = {
+            2: 1.128, 3: 1.693, 4: 2.059, 5: 2.326,
+            6: 2.534, 7: 2.704, 8: 2.847, 9: 2.970, 10: 3.078
+        };
+
+        const D2_STAR_G1 = {
+            2: 1.414, 3: 1.912, 4: 2.239, 5: 2.481,
+            6: 2.673, 7: 2.830, 8: 2.963, 9: 3.078, 10: 3.179
+        };
+
+        const CONTROL_CONSTANTS = {
+            2: { A2: 1.880, D3: 0, D4: 3.267 },
+            3: { A2: 1.023, D3: 0, D4: 2.574 },
+            4: { A2: 0.729, D3: 0, D4: 2.282 },
+            5: { A2: 0.577, D3: 0, D4: 2.114 }
+        };
+
+        const T_CRIT_95 = {
+            1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
+            6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+            11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
+            16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
+            25: 2.060, 30: 2.042, 40: 2.021, 50: 2.009, 60: 2.000
+        };
+
+        function getTCritical(df) {
+            if (df <= 1) return T_CRIT_95[1];
+            if (T_CRIT_95[df]) return T_CRIT_95[df];
+            const keys = Object.keys(T_CRIT_95).map(Number).sort((a, b) => a - b);
+            for (let i = 0; i < keys.length - 1; i++) {
+                if (df > keys[i] && df < keys[i + 1]) {
+                    const ratio = (df - keys[i]) / (keys[i + 1] - keys[i]);
+                    return T_CRIT_95[keys[i]] + ratio * (T_CRIT_95[keys[i + 1]] - T_CRIT_95[keys[i]]);
+                }
+            }
+            return 1.960;
+        }
+
+        let charts = {};
+
+        const SAMPLE_GRR_DATA = [
+            [[0.29, 0.41, 0.64], [0.08, 0.25, 0.07], [0.04, -0.11, -0.15]],
+            [[-0.56, -0.68, -0.58], [-0.47, -1.22, -0.68], [-1.38, -1.13, -0.96]],
+            [[1.34, 1.17, 1.27], [1.19, 0.94, 1.34], [0.88, 1.09, 0.67]],
+            [[0.47, 0.50, 0.64], [0.01, 1.03, 0.20], [0.14, 0.20, 0.11]],
+            [[-0.80, -0.92, -0.84], [-0.56, -1.20, -1.28], [-1.46, -1.07, -1.45]],
+            [[0.02, -0.11, -0.21], [-0.20, 0.22, 0.06], [-0.29, -0.67, -0.49]],
+            [[0.59, 0.75, 0.66], [0.47, 0.55, 0.83], [0.02, 0.01, 0.21]],
+            [[-0.31, -0.20, -0.17], [-0.63, 0.08, -0.34], [-0.46, -0.56, -0.49]],
+            [[2.26, 1.99, 2.01], [1.80, 2.12, 2.19], [1.77, 1.45, 1.87]],
+            [[-1.36, -1.25, -1.31], [-1.68, -1.62, -1.50], [-1.49, -1.77, -2.16]]
+        ];
+
+        const SAMPLE_LINEARITY = [
+            { ref: 2.0, vals: [2.7, 2.5, 2.4, 2.5, 2.7, 2.3, 2.5, 2.5, 2.4, 2.4, 2.6, 2.4] },
+            { ref: 4.0, vals: [5.1, 3.9, 4.2, 5.0, 3.8, 3.9, 3.9, 3.9, 3.9, 4.0, 4.1, 3.8] },
+            { ref: 6.0, vals: [5.8, 5.7, 5.9, 5.9, 6.0, 6.1, 6.0, 5.9, 5.8, 6.0, 5.9, 5.9] },
+            { ref: 8.0, vals: [7.6, 7.7, 7.8, 7.7, 7.8, 7.5, 7.5, 7.7, 7.8, 7.5, 7.5, 7.8] },
+            { ref: 10.0, vals: [9.1, 9.3, 9.5, 9.3, 9.4, 9.5, 9.5, 9.5, 9.6, 9.2, 9.3, 9.4] }
+        ];
+
+        const SAMPLE_STABILITY = [
+            { label: 'Dia 1', vals: [10.02, 10.01, 10.03] },
+            { label: 'Dia 2', vals: [10.00, 10.02, 10.01] },
+            { label: 'Dia 3', vals: [9.99, 10.01, 10.00] },
+            { label: 'Dia 4', vals: [10.02, 10.04, 10.01] },
+            { label: 'Dia 5', vals: [10.01, 9.98, 10.00] },
+            { label: 'Dia 6', vals: [10.03, 10.02, 10.02] },
+            { label: 'Dia 7', vals: [9.98, 10.00, 9.99] },
+            { label: 'Dia 8', vals: [10.01, 10.01, 10.02] }
+        ];
+
+        // =========================================================================
+        // CONTROLE DE NAVEGAÇÃO E UI
+        // =========================================================================
+        function switchTab(tabId) {
+            ['grr', 'bias', 'linearity', 'stability'].forEach(id => {
+                document.getElementById(`sec-${id}`).classList.add('hidden');
+                document.getElementById(`tab-${id}`).classList.remove('tab-active');
+            });
+            document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabId}`).classList.add('tab-active');
+            saveState(false);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        function exportReport() {
+            window.print();
+        }
+
+        // =========================================================================
+        // MÓDULO 1: GAGE R&R (MÉDIA E AMPLITUDE)
+        // =========================================================================
+        function rebuildGRRTable(useSample = false, shouldSave = true, savedCells = null) {
+            const nParts = parseInt(document.getElementById('grr-parts').value);
+            const nApp = parseInt(document.getElementById('grr-appraisers').value);
+            const nTrials = parseInt(document.getElementById('grr-trials').value);
+            const table = document.getElementById('grr-table');
+            const appNames = ['Avaliador A', 'Avaliador B', 'Avaliador C'];
+
+            let html = '<thead><tr class="bg-slate-100 text-slate-700 border-b border-slate-300">';
+            html += '<th rowspan="2" class="py-2 px-2 border-r border-slate-200">Peça</th>';
+            for (let a = 0; a < nApp; a++) {
+                html += `<th colspan="${nTrials + 2}" class="py-1.5 px-2 border-r border-slate-300 bg-slate-200/60 font-bold">${appNames[a]}</th>`;
+            }
+            html += '<th rowspan="2" class="py-2 px-2 bg-blue-50 text-blue-800">Média Peça (X&#772;<sub>p</sub>)</th>';
+            html += '</tr><tr class="bg-slate-50 text-slate-500 border-b border-slate-200">';
+            for (let a = 0; a < nApp; a++) {
+                for (let t = 0; t < nTrials; t++) {
+                    html += `<th class="py-1 px-1">Rep ${t + 1}</th>`;
+                }
+                html += `<th class="py-1 px-1 text-blue-700 font-semibold">Média</th>`;
+                html += `<th class="py-1 px-1 text-amber-700 font-semibold border-r border-slate-300">Amp (R)</th>`;
+            }
+            html += '</tr></thead><tbody class="divide-y divide-slate-200">';
+
+            for (let p = 0; p < nParts; p++) {
+                html += `<tr class="hover:bg-slate-50"><td class="font-bold text-slate-700 py-1.5 px-2 border-r border-slate-200">#${p + 1}</td>`;
+                for (let a = 0; a < nApp; a++) {
+                    for (let t = 0; t < nTrials; t++) {
+                        let val = 0;
+                        if (savedCells && savedCells[p] && savedCells[p][a] && savedCells[p][a][t] !== undefined) {
+                            val = savedCells[p][a][t];
+                        } else if (useSample && SAMPLE_GRR_DATA[p] && SAMPLE_GRR_DATA[p][a] && SAMPLE_GRR_DATA[p][a][t] !== undefined) {
+                            val = SAMPLE_GRR_DATA[p][a][t];
+                        } else {
+                            val = ((p - nParts / 2) * 0.4 + (Math.random() - 0.5) * 0.2).toFixed(2);
+                        }
+                        html += `<td class="p-1"><input type="number" step="any" id="grr-cell-${p}-${a}-${t}" value="${val}" onchange="calculateGRR(true)" class="w-14 text-center bg-white border border-slate-200 rounded py-1 focus:border-blue-500 outline-none"></td>`;
+                    }
+                    html += `<td id="grr-avg-${p}-${a}" class="px-1.5 font-mono text-blue-700 bg-blue-50/30">0.00</td>`;
+                    html += `<td id="grr-rng-${p}-${a}" class="px-1.5 font-mono text-amber-700 bg-amber-50/30 border-r border-slate-300">0.00</td>`;
+                }
+                html += `<td id="grr-pavg-${p}" class="px-2 font-mono font-bold text-slate-800 bg-blue-50/50">0.00</td></tr>`;
+            }
+            html += '</tbody>';
+            table.innerHTML = html;
+            calculateGRR(shouldSave);
+        }
+
+        function calculateGRR(shouldSave = false) {
+            const nParts = parseInt(document.getElementById('grr-parts').value);
+            const nApp = parseInt(document.getElementById('grr-appraisers').value);
+            const nTrials = parseInt(document.getElementById('grr-trials').value);
+            const tolerance = parseFloat(document.getElementById('grr-tolerance').value) || 1.0;
+
+            let appMeans = new Array(nApp).fill(0);
+            let appRBars = new Array(nApp).fill(0);
+            let partMeans = new Array(nParts).fill(0);
+            let totalRBar = 0;
+
+            let chartRLabels = [];
+            let chartRData = [];
+            let chartXDatasets = [];
+            const colors = ['#2563eb', '#10b981', '#f59e0b'];
+            const appNames = ['Avaliador A', 'Avaliador B', 'Avaliador C'];
+
+            for (let a = 0; a < nApp; a++) {
+                chartXDatasets.push({
+                    label: appNames[a],
+                    data: [],
+                    borderColor: colors[a],
+                    backgroundColor: colors[a],
+                    tension: 0.2
+                });
+            }
+
+            for (let p = 0; p < nParts; p++) {
+                let sumPart = 0;
+                for (let a = 0; a < nApp; a++) {
+                    let vals = [];
+                    for (let t = 0; t < nTrials; t++) {
+                        const v = parseFloat(document.getElementById(`grr-cell-${p}-${a}-${t}`).value) || 0;
+                        vals.push(v);
+                    }
+                    const mean = vals.reduce((acc, b) => acc + b, 0) / nTrials;
+                    const rng = Math.max(...vals) - Math.min(...vals);
+
+                    document.getElementById(`grr-avg-${p}-${a}`).textContent = mean.toFixed(3);
+                    document.getElementById(`grr-rng-${p}-${a}`).textContent = rng.toFixed(3);
+
+                    appMeans[a] += mean;
+                    appRBars[a] += rng;
+                    sumPart += mean;
+
+                    chartRLabels.push(`Av.${String.fromCharCode(65 + a)}-P${p + 1}`);
+                    chartRData.push(rng);
+                    chartXDatasets[a].data.push(mean);
+                }
+                partMeans[p] = sumPart / nApp;
+                document.getElementById(`grr-pavg-${p}`).textContent = partMeans[p].toFixed(3);
+            }
+
+            for (let a = 0; a < nApp; a++) {
+                appMeans[a] /= nParts;
+                appRBars[a] /= nParts;
+                totalRBar += appRBars[a];
+            }
+            totalRBar /= nApp;
+
+            const d2_trials = D2_TABLE[nTrials] || 1.693;
+            const d2_app = D2_STAR_G1[nApp] || 1.912;
+            const d2_parts = D2_STAR_G1[nParts] || 3.179;
+
+            const sigmaEV = totalRBar / d2_trials;
+            const EV = 6.0 * sigmaEV;
+
+            const xBarDiff = Math.max(...appMeans) - Math.min(...appMeans);
+            const avSq = Math.pow((6.0 * xBarDiff) / d2_app, 2) - (Math.pow(EV, 2) / (nParts * nTrials));
+            const AV = avSq > 0 ? Math.sqrt(avSq) : 0;
+            const sigmaAV = AV / 6.0;
+
+            const GRR = Math.sqrt(Math.pow(EV, 2) + Math.pow(AV, 2));
+            const sigmaGRR = GRR / 6.0;
+
+            const Rp = Math.max(...partMeans) - Math.min(...partMeans);
+            const PV = (6.0 * Rp) / d2_parts;
+            const sigmaPV = PV / 6.0;
+
+            const TV = Math.sqrt(Math.pow(GRR, 2) + Math.pow(PV, 2));
+            const sigmaTV = TV / 6.0;
+
+            const pctEV_TV = TV > 0 ? (EV / TV) * 100 : 0;
+            const pctAV_TV = TV > 0 ? (AV / TV) * 100 : 0;
+            const pctGRR_TV = TV > 0 ? (GRR / TV) * 100 : 0;
+            const pctPV_TV = TV > 0 ? (PV / TV) * 100 : 0;
+
+            const pctEV_Tol = (EV / tolerance) * 100;
+            const pctAV_Tol = (AV / tolerance) * 100;
+            const pctGRR_Tol = (GRR / tolerance) * 100;
+            const pctPV_Tol = (PV / tolerance) * 100;
+
+            const ndcRaw = GRR > 0 ? 1.41 * (PV / GRR) : 0;
+            const ndc = Math.floor(ndcRaw);
+
+            const rows = [
+                { name: 'Repetibilidade (EV - Equipamento)', s: sigmaEV, v: EV, ptv: pctEV_TV, ptol: pctEV_Tol, bold: false },
+                { name: 'Reprodutibilidade (AV - Avaliadores)', s: sigmaAV, v: AV, ptv: pctAV_TV, ptol: pctAV_Tol, bold: false },
+                { name: 'R&R Total (GRR)', s: sigmaGRR, v: GRR, ptv: pctGRR_TV, ptol: pctGRR_Tol, bold: true, highlight: true },
+                { name: 'Variação Peça-a-Peça (PV)', s: sigmaPV, v: PV, ptv: pctPV_TV, ptol: pctPV_Tol, bold: false },
+                { name: 'Variação Total (TV)', s: sigmaTV, v: TV, ptv: 100.0, ptol: (TV / tolerance) * 100, bold: true }
+            ];
+
+            let tbodyHtml = '';
+            rows.forEach(r => {
+                const trClass = r.highlight ? 'bg-blue-50/70 font-bold text-blue-900' : (r.bold ? 'font-bold bg-slate-50' : '');
+                tbodyHtml += `
+                    <tr class="${trClass}">
+                        <td class="py-2.5 px-3">${r.name}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${r.s.toFixed(4)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${r.v.toFixed(4)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${r.ptv.toFixed(2)}%</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${r.ptol.toFixed(2)}%</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('grr-results-body').innerHTML = tbodyHtml;
+
+            document.getElementById('val-pct-grr').textContent = `${pctGRR_TV.toFixed(2)}%`;
+            document.getElementById('val-ndc').textContent = `${ndc} (${ndcRaw.toFixed(2)})`;
+
+            const badgeGrr = document.getElementById('badge-grr-status');
+            const conclusionBox = document.getElementById('grr-conclusion-box');
+
+            if (pctGRR_TV < 10) {
+                badgeGrr.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700';
+                badgeGrr.textContent = 'APROVADO (< 10%)';
+                conclusionBox.className = 'mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+                conclusionBox.innerHTML = '<strong>Sistema de Medição Aceitável:</strong> O erro de medição representa menos de 10% da variação do processo. Sistema apto para controle e melhoria.';
+            } else if (pctGRR_TV <= 30) {
+                badgeGrr.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700';
+                badgeGrr.textContent = 'MARGINAL (10% - 30%)';
+                conclusionBox.className = 'mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900';
+                conclusionBox.innerHTML = `<strong>Aceitável com Ressalvas:</strong> O %GRR está entre 10% e 30%. Pode ser aceito dependendo da criticidade da aplicação ou custo de melhoria. Maior fonte: <strong>${EV > AV ? 'Repetibilidade (Equipamento)' : 'Reprodutibilidade (Avaliadores)'}</strong>.`;
+            } else {
+                badgeGrr.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700';
+                badgeGrr.textContent = 'REPROVADO (> 30%)';
+                conclusionBox.className = 'mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900';
+                conclusionBox.innerHTML = `<strong>Sistema Inaceitável:</strong> O %GRR excede 30%. É necessário intervir no sistema antes de usá-lo. Foque em reduzir a <strong>${EV > AV ? 'Repetibilidade (manutenção/dispositivo)' : 'Reprodutibilidade (treinamento/método)'}</strong>.`;
+            }
+
+            const badgeNdc = document.getElementById('badge-ndc-status');
+            if (ndc >= 5) {
+                badgeNdc.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700';
+                badgeNdc.textContent = 'ADEQUADO (>= 5)';
+            } else {
+                badgeNdc.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700';
+                badgeNdc.textContent = 'INSUFICIENTE (< 5)';
+            }
+
+            const D4 = CONTROL_CONSTANTS[nTrials]?.D4 || 2.574;
+            const uclR = totalRBar * D4;
+
+            renderChart('chart-grr-r', 'line', {
+                labels: chartRLabels,
+                datasets: [
+                    { label: 'Amplitude (R)', data: chartRData, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.1 },
+                    { label: `LSC (${uclR.toFixed(3)})`, data: Array(chartRLabels.length).fill(uclR), borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0 },
+                    { label: `Média R (${totalRBar.toFixed(3)})`, data: Array(chartRLabels.length).fill(totalRBar), borderColor: '#10b981', borderDash: [2, 2], pointRadius: 0 }
+                ]
+            });
+
+            renderChart('chart-grr-x', 'line', {
+                labels: Array.from({ length: nParts }, (_, i) => `Peça ${i + 1}`),
+                datasets: chartXDatasets
+            });
+
+            if (shouldSave) saveState(false);
+        }
+
+        // =========================================================================
+        // MÓDULO 2: TENDÊNCIA (BIAS)
+        // =========================================================================
+        function calculateBias(shouldSave = false) {
+            const ref = parseFloat(document.getElementById('bias-ref').value) || 0;
+            const tv = parseFloat(document.getElementById('bias-tv').value) || 0;
+            const rawText = document.getElementById('bias-readings').value;
+
+            const readings = rawText.split(/[\s,;]+/).map(Number).filter(v => !isNaN(v));
+            const n = readings.length;
+            if (n < 2) return;
+
+            const mean = readings.reduce((a, b) => a + b, 0) / n;
+            const bias = mean - ref;
+            const variance = readings.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / (n - 1);
+            const stdDev = Math.sqrt(variance);
+            const stdError = stdDev / Math.sqrt(n);
+
+            const df = n - 1;
+            const tCrit = getTCritical(df);
+            const tStat = stdError > 0 ? Math.abs(bias) / stdError : 0;
+
+            const ciLower = bias - tCrit * stdError;
+            const ciUpper = bias + tCrit * stdError;
+            const pctBias = tv > 0 ? (Math.abs(bias) / tv) * 100 : 0;
+
+            document.getElementById('bias-mean').textContent = mean.toFixed(4);
+            document.getElementById('bias-n').textContent = n;
+            document.getElementById('bias-val').textContent = bias.toFixed(4);
+            document.getElementById('bias-pct').textContent = `${pctBias.toFixed(2)}%`;
+            document.getElementById('bias-std').textContent = stdDev.toFixed(4);
+            document.getElementById('bias-se').textContent = stdError.toFixed(4);
+            document.getElementById('bias-ci').textContent = `[ ${ciLower.toFixed(4)} ; ${ciUpper.toFixed(4)} ]`;
+            document.getElementById('bias-t').textContent = tStat.toFixed(3);
+            document.getElementById('bias-tcrit').textContent = tCrit.toFixed(3);
+
+            const isAcceptable = (ciLower <= 0 && ciUpper >= 0);
+            const verdictEl = document.getElementById('bias-verdict');
+
+            if (isAcceptable) {
+                verdictEl.className = 'sm:col-span-2 p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 flex items-start gap-3';
+                verdictEl.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs"><strong>Tendência Estatisticamente Aceitável:</strong> O valor zero (0,0000) está contido dentro do intervalo de confiança de 95% (<em>t</em> = ${tStat.toFixed(2)} &le; <em>t<sub>crítico</sub></em> = ${tCrit.toFixed(2)}). Não há viés significativo no instrumento.</div>`;
+            } else {
+                verdictEl.className = 'sm:col-span-2 p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-900 flex items-start gap-3';
+                verdictEl.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs"><strong>Tendência Significativa Detectada (Reprovado):</strong> O zero não está contido no intervalo de confiança de 95% (<em>t</em> = ${tStat.toFixed(2)} &gt; <em>t<sub>crítico</sub></em> = ${tCrit.toFixed(2)}). Recomenda-se recalibração ou ajuste de offset do instrumento.</div>`;
+            }
+            lucide.createIcons();
+
+            renderChart('chart-bias', 'line', {
+                labels: readings.map((_, i) => `Leitura ${i + 1}`),
+                datasets: [
+                    { label: 'Leituras', data: readings, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.1 },
+                    { label: `Valor Referência (${ref})`, data: Array(n).fill(ref), borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0 },
+                    { label: `Média (${mean.toFixed(3)})`, data: Array(n).fill(mean), borderColor: '#10b981', borderDash: [2, 2], pointRadius: 0 }
+                ]
+            });
+
+            if (shouldSave) saveState(false);
+        }
+
+        // =========================================================================
+        // MÓDULO 3: LINEARIDADE
+        // =========================================================================
+        function buildLinearityTable(savedLin = null) {
+            if (savedLin && savedLin.tv !== undefined) {
+                document.getElementById('lin-tv').value = savedLin.tv;
+            } else {
+                document.getElementById('lin-tv').value = '10.0';
+            }
+
+            const tbody = document.getElementById('lin-table-body');
+            let html = '';
+            SAMPLE_LINEARITY.forEach((item, idx) => {
+                const refVal = savedLin?.rows?.[idx]?.ref ?? item.ref;
+                const valsText = savedLin?.rows?.[idx]?.valsText ?? item.vals.join(', ');
+                html += `
+                    <tr>
+                        <td class="py-2 px-2 font-bold text-slate-700">#${idx + 1}</td>
+                        <td class="py-2 px-2"><input type="number" step="any" id="lin-ref-${idx}" value="${refVal}" onchange="calculateLinearity(true)" class="w-16 text-center bg-slate-50 border border-slate-300 rounded py-1"></td>
+                        <td class="py-2 px-2"><input type="text" id="lin-vals-${idx}" value="${valsText}" onchange="calculateLinearity(true)" class="w-full text-left bg-slate-50 border border-slate-300 rounded px-2 py-1 font-mono"></td>
+                        <td id="lin-avg-${idx}" class="py-2 px-2 font-mono text-slate-700">0.00</td>
+                        <td id="lin-bias-${idx}" class="py-2 px-2 font-mono font-bold text-blue-700">0.00</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            calculateLinearity(false);
+        }
+
+        function calculateLinearity(shouldSave = false) {
+            const tv = parseFloat(document.getElementById('lin-tv').value) || 1.0;
+            let allPoints = [];
+            let partPoints = [];
+
+            for (let i = 0; i < SAMPLE_LINEARITY.length; i++) {
+                const ref = parseFloat(document.getElementById(`lin-ref-${i}`).value) || 0;
+                const vals = document.getElementById(`lin-vals-${i}`).value.split(/[\s,;]+/).map(Number).filter(v => !isNaN(v));
+                if (vals.length === 0) continue;
+
+                const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+                const avgBias = avg - ref;
+
+                document.getElementById(`lin-avg-${i}`).textContent = avg.toFixed(3);
+                document.getElementById(`lin-bias-${i}`).textContent = avgBias.toFixed(3);
+
+                partPoints.push({ x: ref, y: avgBias });
+                vals.forEach(v => {
+                    allPoints.push({ x: ref, y: v - ref });
+                });
+            }
+
+            const N = allPoints.length;
+            if (N < 3) return;
+
+            const sumX = allPoints.reduce((s, p) => s + p.x, 0);
+            const sumY = allPoints.reduce((s, p) => s + p.y, 0);
+            const sumXY = allPoints.reduce((s, p) => s + p.x * p.y, 0);
+            const sumX2 = allPoints.reduce((s, p) => s + p.x * p.x, 0);
+            const sumY2 = allPoints.reduce((s, p) => s + p.y * p.y, 0);
+
+            const meanX = sumX / N;
+            const meanY = sumY / N;
+            const Sxx = sumX2 - N * meanX * meanX;
+            const Syy = sumY2 - N * meanY * meanY;
+            const Sxy = sumXY - N * meanX * meanY;
+
+            const b1 = Sxx !== 0 ? Sxy / Sxx : 0;
+            const b0 = meanY - b1 * meanX;
+
+            const SSE = Syy - b1 * Sxy;
+            const s = Math.sqrt(Math.max(0, SSE) / (N - 2));
+            const se_b1 = Sxx > 0 ? s / Math.sqrt(Sxx) : 0;
+            const tb1 = se_b1 > 0 ? Math.abs(b1) / se_b1 : 0;
+            const tCrit = getTCritical(N - 2);
+
+            const r2 = Syy > 0 ? (Math.pow(Sxy, 2) / (Sxx * Syy)) * 100 : 0;
+            const linearity = Math.abs(b1) * tv;
+            const pctLinearity = (linearity / tv) * 100;
+
+            document.getElementById('lin-slope').textContent = b1.toFixed(4);
+            document.getElementById('lin-intercept').textContent = b0.toFixed(4);
+            document.getElementById('lin-val').textContent = linearity.toFixed(4);
+            document.getElementById('lin-pct').textContent = `${pctLinearity.toFixed(2)}%`;
+            document.getElementById('lin-r2').textContent = `${r2.toFixed(1)}%`;
+            document.getElementById('lin-tb1').textContent = `${tb1.toFixed(3)} (crít: ${tCrit.toFixed(2)})`;
+
+            const verdictEl = document.getElementById('lin-verdict');
+            if (tb1 <= tCrit) {
+                verdictEl.className = 'p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 text-xs';
+                verdictEl.innerHTML = `<strong>Linearidade Aceitável:</strong> A inclinação da reta não é estatisticamente diferente de zero (<em>t<sub>b1</sub></em> = ${tb1.toFixed(2)} &le; ${tCrit.toFixed(2)}). O instrumento mantém o mesmo comportamento em toda a faixa.`;
+            } else {
+                verdictEl.className = 'p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-900 text-xs';
+                verdictEl.innerHTML = `<strong>Linearidade Não Aceitável:</strong> Há variação significativa da tendência ao longo da faixa de medição (<em>t<sub>b1</sub></em> = ${tb1.toFixed(2)} &gt; ${tCrit.toFixed(2)}). Verifique desgaste mecânico ou calibração multiponto.`;
+            }
+
+            const minX = Math.min(...allPoints.map(p => p.x));
+            const maxX = Math.max(...allPoints.map(p => p.x));
+
+            renderChart('chart-linearity', 'scatter', {
+                datasets: [
+                    {
+                        label: 'Tendências Individuais',
+                        data: allPoints,
+                        backgroundColor: 'rgba(148, 163, 184, 0.6)',
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Tendência Média por Peça',
+                        data: partPoints,
+                        backgroundColor: '#2563eb',
+                        pointRadius: 6
+                    },
+                    {
+                        type: 'line',
+                        label: `Reta Regressão (Bias = ${b0.toFixed(2)} + ${b1.toFixed(3)}x)`,
+                        data: [{ x: minX, y: b0 + b1 * minX }, { x: maxX, y: b0 + b1 * maxX }],
+                        borderColor: '#ef4444',
+                        borderWidth: 2,
+                        pointRadius: 0
+                    },
+                    {
+                        type: 'line',
+                        label: 'Bias = 0 (Ideal)',
+                        data: [{ x: minX, y: 0 }, { x: maxX, y: 0 }],
+                        borderColor: '#10b981',
+                        borderDash: [5, 5],
+                        pointRadius: 0
+                    }
+                ]
+            }, {
+                scales: {
+                    x: { title: { display: true, text: 'Valor de Referência (VR)' } },
+                    y: { title: { display: true, text: 'Tendência (Bias)' } }
+                }
+            });
+
+            if (shouldSave) saveState(false);
+        }
+
+        // =========================================================================
+        // MÓDULO 4: ESTABILIDADE
+        // =========================================================================
+        let stabilityData = JSON.parse(JSON.stringify(SAMPLE_STABILITY));
+
+        function buildStabilityTable(shouldSave = false) {
+            const tbody = document.getElementById('stab-table-body');
+            let html = '';
+            stabilityData.forEach((sg, idx) => {
+                html += `
+                    <tr>
+                        <td class="py-1.5 px-2"><input type="text" id="stab-lbl-${idx}" value="${sg.label}" onchange="calculateStability(true)" class="w-20 text-center bg-slate-50 border border-slate-300 rounded py-1"></td>
+                        <td class="py-1.5 px-1"><input type="number" step="any" id="stab-v-${idx}-0" value="${sg.vals[0]}" onchange="calculateStability(true)" class="w-16 text-center bg-white border border-slate-200 rounded py-1"></td>
+                        <td class="py-1.5 px-1"><input type="number" step="any" id="stab-v-${idx}-1" value="${sg.vals[1]}" onchange="calculateStability(true)" class="w-16 text-center bg-white border border-slate-200 rounded py-1"></td>
+                        <td class="py-1.5 px-1"><input type="number" step="any" id="stab-v-${idx}-2" value="${sg.vals[2]}" onchange="calculateStability(true)" class="w-16 text-center bg-white border border-slate-200 rounded py-1"></td>
+                        <td id="stab-avg-${idx}" class="py-1.5 px-2 font-mono text-blue-700 font-semibold">0.000</td>
+                        <td id="stab-rng-${idx}" class="py-1.5 px-2 font-mono text-amber-700 font-semibold">0.000</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            calculateStability(shouldSave);
+        }
+
+        function addStabilitySubgroup() {
+            const nextNum = stabilityData.length + 1;
+            stabilityData.push({ label: `Dia ${nextNum}`, vals: [10.00, 10.01, 10.00] });
+            buildStabilityTable(true);
+            showToast('Subgrupo adicionado e salvo!');
+        }
+
+        function calculateStability(shouldSave = false) {
+            let labels = [];
+            let xBars = [];
+            let rVals = [];
+
+            for (let i = 0; i < stabilityData.length; i++) {
+                const lbl = document.getElementById(`stab-lbl-${i}`).value;
+                const v0 = parseFloat(document.getElementById(`stab-v-${i}-0`).value) || 0;
+                const v1 = parseFloat(document.getElementById(`stab-v-${i}-1`).value) || 0;
+                const v2 = parseFloat(document.getElementById(`stab-v-${i}-2`).value) || 0;
+
+                stabilityData[i] = { label: lbl, vals: [v0, v1, v2] };
+
+                const mean = (v0 + v1 + v2) / 3;
+                const rng = Math.max(v0, v1, v2) - Math.min(v0, v1, v2);
+
+                document.getElementById(`stab-avg-${i}`).textContent = mean.toFixed(4);
+                document.getElementById(`stab-rng-${i}`).textContent = rng.toFixed(4);
+
+                labels.push(lbl);
+                xBars.push(mean);
+                rVals.push(rng);
+            }
+
+            const k = xBars.length;
+            if (k === 0) return;
+
+            const xDoubleBar = xBars.reduce((a, b) => a + b, 0) / k;
+            const rBar = rVals.reduce((a, b) => a + b, 0) / k;
+
+            const { A2, D3, D4 } = CONTROL_CONSTANTS[3];
+            const uclX = xDoubleBar + A2 * rBar;
+            const lclX = xDoubleBar - A2 * rBar;
+            const uclR = D4 * rBar;
+            const lclR = D3 * rBar;
+
+            document.getElementById('stab-xbar').textContent = xDoubleBar.toFixed(4);
+            document.getElementById('stab-ucl-x').textContent = uclX.toFixed(4);
+            document.getElementById('stab-lcl-x').textContent = lclX.toFixed(4);
+
+            document.getElementById('stab-rbar').textContent = rBar.toFixed(4);
+            document.getElementById('stab-ucl-r').textContent = uclR.toFixed(4);
+            document.getElementById('stab-lcl-r').textContent = lclR.toFixed(4);
+
+            const outOfControlX = xBars.some(x => x > uclX || x < lclX);
+            const outOfControlR = rVals.some(r => r > uclR || r < lclR);
+
+            const verdictEl = document.getElementById('stab-verdict');
+            if (!outOfControlX && !outOfControlR) {
+                verdictEl.className = 'p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 text-xs';
+                verdictEl.innerHTML = '<strong>Sistema Estatisticamente Estável:</strong> Todos os pontos nas cartas de Média (X&#772;) e Amplitude (R) permanecem dentro dos limites de controle. Não há evidência de deriva ao longo do tempo.';
+            } else {
+                verdictEl.className = 'p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-900 text-xs';
+                verdictEl.innerHTML = '<strong>Instabilidade Detectada:</strong> Existem subgrupos fora dos limites de controle estatístico. Investigue causas especiais (desgaste, temperatura, calibração).';
+            }
+
+            renderChart('chart-stab-x', 'line', {
+                labels: labels,
+                datasets: [
+                    { label: 'Média Subgrupo', data: xBars, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.1 },
+                    { label: 'LSC', data: Array(k).fill(uclX), borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0 },
+                    { label: 'Média Geral', data: Array(k).fill(xDoubleBar), borderColor: '#10b981', borderDash: [2, 2], pointRadius: 0 },
+                    { label: 'LIC', data: Array(k).fill(lclX), borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0 }
+                ]
+            });
+
+            renderChart('chart-stab-r', 'line', {
+                labels: labels,
+                datasets: [
+                    { label: 'Amplitude (R)', data: rVals, borderColor: '#d97706', backgroundColor: '#d97706', tension: 0.1 },
+                    { label: 'LSC', data: Array(k).fill(uclR), borderColor: '#ef4444', borderDash: [5, 5], pointRadius: 0 },
+                    { label: 'Amplitude Média', data: Array(k).fill(rBar), borderColor: '#10b981', borderDash: [2, 2], pointRadius: 0 }
+                ]
+            });
+
+            if (shouldSave) saveState(false);
+        }
+
+        // =========================================================================
+        // HELPER PARA RENDERIZAR GRÁFICOS CHART.JS
+        // =========================================================================
+        function renderChart(canvasId, type, data, customOptions = {}) {
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            charts[canvasId] = new Chart(ctx, {
+                type: type,
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    ...customOptions
+                }
+            });
+        }
+
+        // =========================================================================
+        // INICIALIZAÇÃO E RESTAURAÇÃO
+        // =========================================================================
+        function loadSampleData(shouldSave = false) {
+            document.getElementById('grr-parts').value = '10';
+            document.getElementById('grr-appraisers').value = '3';
+            document.getElementById('grr-trials').value = '3';
+            document.getElementById('grr-tolerance').value = '0.50';
+            rebuildGRRTable(true, false);
+
+            document.getElementById('bias-ref').value = '6.00';
+            document.getElementById('bias-tv').value = '0.50';
+            document.getElementById('bias-readings').value = '5.8, 5.7, 5.9, 5.9, 6.0, 6.1, 6.0, 5.9, 5.8, 6.0, 5.9, 5.9, 6.0, 5.9, 5.8';
+            calculateBias(false);
+
+            buildLinearityTable(null);
+
+            stabilityData = JSON.parse(JSON.stringify(SAMPLE_STABILITY));
+            buildStabilityTable(false);
+
+            if (shouldSave) saveState(false);
+            showToast('Dados de exemplo do Manual AIAG carregados!');
+        }
+
+        function resetToSampleData() {
+            localStorage.removeItem(STORAGE_KEY);
+            loadSampleData(true);
+        }
+
+        window.onload = function () {
+            const restored = loadSavedState();
+            if (!restored) {
+                loadSampleData(true);
+            }
         };
     </script>
 </body>
