@@ -1,25 +1,25 @@
 {
-  "name": "MSA Pro - Análise do Sistema de Medição (AIAG 4ª Ed.)",
-  "short_name": "MSA Pro",
-  "description": "Análise Estatística de Sistemas de Medição (Gage R&R, Tendência, Linearidade e Estabilidade) conforme AIAG 4ª Edição.",
+  "name": "Calculadora Cp & Cpk - PPAP / IATF 16949",
+  "short_name": "PPAP Cp/Cpk",
+  "description": "Estudo de Capabilidade e Controle Estatístico de Processo (CEP) - Padrão Automotivo AIAG / IATF 16949",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f8fafc",
+  "background_color": "#020617",
   "theme_color": "#0f172a",
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%232563eb'/%3E%3Cpath d='M48 132L132 48M56 64l16 16M76 44l16 16M96 124l16 16M116 104l16 16' stroke='%23ffffff' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%232563eb'/%3E%3Cpath d='M128 352L352 128M150 170l42 42M204 116l42 42M256 330l42 42M310 276l42 42' stroke='%23ffffff' stroke-width='26' stroke-linecap='round'/%3E%3C/svg%3E",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
